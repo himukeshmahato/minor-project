@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import time
 from pathlib import Path
@@ -23,16 +23,28 @@ GROQ_MODELS = [
     {"id": "mixtral-8x7b-32768", "name": "Gemma 2 9B", "provider": "groq"},
 ]
 
-ALL_MODELS = GEMINI_MODELS + GROQ_MODELS
+MISTRAL_MODELS = [
+    {"id": "mistral-small-latest", "name": "Mistral Small", "provider": "mistral"},
+    {"id": "mistral-large-latest", "name": "Mistral Large", "provider": "mistral"},
+    {"id": "open-mistral-nemo", "name": "Mistral Nemo", "provider": "mistral"},
+]
+
+ALL_MODELS = GEMINI_MODELS + GROQ_MODELS + MISTRAL_MODELS
 
 
 def get_available_models():
     """Return list of models whose API keys are configured."""
+    from dotenv import load_dotenv
+    from pathlib import Path
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
+    
     available = []
     if os.getenv("GEMINI_API_KEY"):
         available.extend(GEMINI_MODELS)
     if os.getenv("groq_api") or os.getenv("GROQ_API_KEY"):
         available.extend(GROQ_MODELS)
+    if os.getenv("MISTRAL_API_KEY"):
+        available.extend(MISTRAL_MODELS)
     return available
 
 
@@ -187,6 +199,73 @@ def _try_groq_model(model_id: str, prompt: str) -> list | None:
 
 
 # ─────────────────────────────────────────────
+#  Mistral provider — single model attempt
+# ─────────────────────────────────────────────
+def _try_mistral_model(model_id: str, prompt: str) -> list | None:
+    """Try a single Mistral model. Returns list of questions or None."""
+    api_key = os.getenv("MISTRAL_API_KEY")
+    if not api_key:
+        print("DEBUG: [Mistral] MISTRAL_API_KEY not found in .env — skipping.")
+        return None
+
+    try:
+        import requests
+    except ImportError:
+        print("DEBUG: [Mistral] requests package not installed.")
+        return None
+
+    try:
+        print(f"DEBUG: [Mistral] Trying {model_id}...")
+        url = "https://api.mistral.ai/v1/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}"
+        }
+        payload = {
+            "model": model_id,
+            "messages": [
+                {
+                    "role": "system", 
+                    "content": "You are an educational quiz generator. Always respond with valid JSON only, no markdown."
+                },
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.3,
+            "response_format": {"type": "json_object"}
+        }
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=30)
+        
+        if response.status_code == 200:
+            raw = response.json()["choices"][0]["message"]["content"].strip()
+            
+            if raw.startswith("```"):
+                raw = raw.split("```")[1]
+                if raw.startswith("json"):
+                    raw = raw[4:]
+                raw = raw.strip()
+
+            data = json.loads(raw)
+            # If mistral returns an object like {"questions": [...]}, handle it
+            if isinstance(data, dict):
+                for key in ["questions", "Questions", "quiz", "Quiz"]:
+                    if key in data and isinstance(data[key], list):
+                        data = data[key]
+                        break
+
+            if isinstance(data, list) and len(data) > 0:
+                print(f"DEBUG: [Mistral] SUCCESS: {len(data)} questions via {model_id}")
+                return data
+        else:
+            print(f"DEBUG: [Mistral] HTTP {response.status_code} - {response.text}")
+
+    except Exception as e:
+        print(f"DEBUG: [Mistral] {model_id} error: {e}")
+
+    return None
+
+
+# ─────────────────────────────────────────────
 #  Try a single model by ID (any provider)
 # ─────────────────────────────────────────────
 def _try_model(model_id: str, prompt: str) -> list | None:
@@ -201,6 +280,8 @@ def _try_model(model_id: str, prompt: str) -> list | None:
         return _try_gemini_model(model_id, prompt)
     elif model_info["provider"] == "groq":
         return _try_groq_model(model_id, prompt)
+    elif model_info["provider"] == "mistral":
+        return _try_mistral_model(model_id, prompt)
     return None
 
 

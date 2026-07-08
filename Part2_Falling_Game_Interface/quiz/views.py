@@ -8,6 +8,7 @@ from .ai_generator import generate_questions_from_chunk, get_available_models
 import os
 import threading
 from django.db import connection
+from django.http import JsonResponse
 
 def _bg_generate_questions(pdf_id, chunks, preferred_model="auto"):
     """Background task to generate questions for the remaining chunks."""
@@ -27,22 +28,26 @@ def _bg_generate_questions(pdf_id, chunks, preferred_model="auto"):
             result = generate_questions_from_chunk(c_text, number_of_questions=15, preferred_model=preferred_model)
             ai_questions = result["questions"]
             for q_data in ai_questions:
-                correct_ans = q_data.get("correct_answer") or q_data.get("answer")
-                if not correct_ans or not q_data.get("question"):
+                correct_ans = q_data.get("correct_answer") or q_data.get("answer") or q_data.get("Correct_Answer") or q_data.get("Answer")
+                q_text = q_data.get("question") or q_data.get("Question")
+                opts = q_data.get("options") or q_data.get("Options") or {}
+                
+                if not correct_ans or not q_text:
+                    print(f"DEBUG: Skipping invalid question format in BG: {q_data}")
                     continue
                 
                 Question.objects.create(
                     pdf=pdf_doc,
                     chunk=chunk,
-                    question_text=q_data.get("question"),
-                    option_a=q_data.get("options", {}).get("A", ""),
-                    option_b=q_data.get("options", {}).get("B", ""),
-                    option_c=q_data.get("options", {}).get("C", ""),
-                    option_d=q_data.get("options", {}).get("D", ""),
+                    question_text=q_text,
+                    option_a=opts.get("A", "") or opts.get("a", ""),
+                    option_b=opts.get("B", "") or opts.get("b", ""),
+                    option_c=opts.get("C", "") or opts.get("c", ""),
+                    option_d=opts.get("D", "") or opts.get("d", ""),
                     correct_answer=correct_ans,
-                    explanation=q_data.get("explanation", ""),
-                    topic=q_data.get("topic", "General"),
-                    difficulty=q_data.get("difficulty", "Medium")
+                    explanation=q_data.get("explanation") or q_data.get("Explanation", ""),
+                    topic=q_data.get("topic") or q_data.get("Topic", "General"),
+                    difficulty=q_data.get("difficulty") or q_data.get("Difficulty", "Medium")
                 )
     finally:
         connection.close() # Ensure DB connection is closed in thread
@@ -86,22 +91,26 @@ def upload_pdf(request):
                     preferred_model = result["model_used"]
                 
                 for q_data in ai_questions:
-                    correct_ans = q_data.get("correct_answer") or q_data.get("answer")
-                    if not correct_ans or not q_data.get("question"):
+                    correct_ans = q_data.get("correct_answer") or q_data.get("answer") or q_data.get("Correct_Answer") or q_data.get("Answer")
+                    q_text = q_data.get("question") or q_data.get("Question")
+                    opts = q_data.get("options") or q_data.get("Options") or {}
+                    
+                    if not correct_ans or not q_text:
+                        print(f"DEBUG: Skipping invalid question format in SYNC: {q_data}")
                         continue
                     
                     Question.objects.create(
                         pdf=pdf_doc,
                         chunk=chunk,
-                        question_text=q_data.get("question"),
-                        option_a=q_data.get("options", {}).get("A", ""),
-                        option_b=q_data.get("options", {}).get("B", ""),
-                        option_c=q_data.get("options", {}).get("C", ""),
-                        option_d=q_data.get("options", {}).get("D", ""),
+                        question_text=q_text,
+                        option_a=opts.get("A", "") or opts.get("a", ""),
+                        option_b=opts.get("B", "") or opts.get("b", ""),
+                        option_c=opts.get("C", "") or opts.get("c", ""),
+                        option_d=opts.get("D", "") or opts.get("d", ""),
                         correct_answer=correct_ans,
-                        explanation=q_data.get("explanation", ""),
-                        topic=q_data.get("topic", "General"),
-                        difficulty=q_data.get("difficulty", "Medium")
+                        explanation=q_data.get("explanation") or q_data.get("Explanation", ""),
+                        topic=q_data.get("topic") or q_data.get("Topic", "General"),
+                        difficulty=q_data.get("difficulty") or q_data.get("Difficulty", "Medium")
                     )
 
             # 2. START BACKGROUND THREAD FOR REMAINING CHUNKS (up to 4 more)
@@ -116,7 +125,7 @@ def upload_pdf(request):
                 request.session['ai_message'] = ai_message
 
             # Redirect immediately if at least some questions are likely being created
-            return redirect('game:play', pdf_id=pdf_doc.id)
+            return redirect('quiz:play', pdf_id=pdf_doc.id)
     else:
         form = PDFDocumentForm()
     
@@ -152,3 +161,33 @@ def login_user(request):
 def logout_user(request):
     logout(request)
     return redirect('quiz:upload')
+
+def play_game(request, pdf_id):
+    pdf_doc = get_object_or_404(PDFDocument, id=pdf_id)
+    ai_message = request.session.pop('ai_message', '')
+    return render(request, 'quiz/play.html', {'pdf_id': pdf_id, 'pdf_title': pdf_doc.title, 'ai_message': ai_message})
+
+def get_questions(request, pdf_id):
+    pdf_doc = get_object_or_404(PDFDocument, id=pdf_id)
+    questions = Question.objects.filter(pdf=pdf_doc)
+    questions_data = []
+    limit = request.GET.get('limit')
+    
+    for q in questions:
+        questions_data.append({
+            'id': q.id,
+            'question': q.question_text,
+            'options': {
+                'A': q.option_a,
+                'B': q.option_b,
+                'C': q.option_c,
+                'D': q.option_d
+            },
+            'correct_answer': q.correct_answer,
+            'explanation': q.explanation
+        })
+        
+    if limit and limit.isdigit():
+        questions_data = questions_data[:int(limit)]
+        
+    return JsonResponse({'questions': questions_data, 'count': len(questions_data)})

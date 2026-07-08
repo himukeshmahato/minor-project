@@ -15,7 +15,6 @@ urlpatterns = [
     path('', lambda request: redirect('quiz:upload')),
     path('admin/', admin.site.urls),
     path('quiz/', include('quiz.urls')),
-    path('game/', include('game.urls')),
 ]
 
 if settings.DEBUG:
