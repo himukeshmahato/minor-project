@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    <header style="margin-bottom: 1rem; text-align: center;">
+        <h2 style="font-size: clamp(1.2rem, 5vw, 1.5rem); margin-bottom: 0.2rem; color: #fff;">Convert PDF to</h2>
+        <h2 style="font-size: clamp(1.8rem, 8vw, 2.5rem); background: -webkit-linear-gradient(45deg, var(--primary-color), var(--accent-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">Game</h2>
+        <p style="color: var(--text-muted); font-size: clamp(0.75rem, 3vw, 0.95rem); margin-top: 0.2rem;">Upload a study note (PDF or Image), and our AI will generate falling-answer questions.</p>
+    </header>
+
+    <div class="card" style="padding: 1rem 1.25rem;">
+        {% if error %}
+        <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444; padding: 0.8rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
+            <span>⚠️</span> <strong>Error:</strong> {{ error }}
+        </div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" onsubmit="showLoading()">
+            {% csrf_token %}
+            
+            <div class="form-group" style="margin-bottom: 0.8rem;">
+                <label for="{{ form.title.id_for_label }}" style="font-size: 0.85rem; margin-bottom: 0.3rem;">Document Title</label>
+                {{ form.title }}
+            </div>
+
+            <!-- Custom File Upload UI -->
+            <div class="form-group" style="margin-top: 0.8rem; margin-bottom: 0.8rem;">
+                <label style="font-size: 0.85rem; margin-bottom: 0.3rem;">Select PDF or Image Note</label>
+                <div class="file-upload-wrapper" id="file-upload-wrapper" style="padding: 1rem 0.8rem;">
+                    <span class="file-upload-icon" style="font-size: 1.5rem;">📄</span>
+                    <span class="file-upload-text" style="font-size: 0.85rem;">Tap to select PDF or Image</span>
+                    <div class="file-name-display" id="file-name-display" style="font-size: 0.8rem;">No file chosen</div>
+                    {{ form.file }}
+                </div>
+            </div>
+
+            <!-- LLM Model Selector -->
+            <div class="form-group" style="margin-bottom: 0.8rem;">
+                <label for="llm_model" style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; margin-bottom: 0.3rem;">
+                    <span>🤖</span> AI Model
+                </label>
+                <select name="llm_model" id="llm_model" class="form-input" style="cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg fill=\'%2394a3b8\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z\'/></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding: 0.6rem 1rem; padding-right: 36px; font-size: 0.85rem;">
+                    <option value="auto">🔄 Auto (Best Available)</option>
+                    {% if available_models %}
+                        <optgroup label="Gemini Models">
+                        {% for model in available_models %}
+                            {% if model.provider == "gemini" %}
+                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                        </optgroup>
+                        <optgroup label="Groq Models">
+                        {% for model in available_models %}
+                            {% if model.provider == "groq" %}
+                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                        </optgroup>
+                        <optgroup label="Mistral Models">
+                        {% for model in available_models %}
+                            {% if model.provider == "mistral" %}
+                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                        </optgroup>
+                    {% endif %}
+                </select>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; font-style: italic;">
+                    If the selected model fails, it will auto-switch to the next available model.
+                </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Generate Options & Play</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showLoading() {
+        document.getElementById('loading-overlay').style.display = 'flex';
+    }
+
+    // Enhance file input to show selected file name
+    const fileInput = document.querySelector('.file-upload-wrapper input[type="file"]');
+    const fileNameDisplay = document.getElementById('file-name-display');
+    const wrapper = document.getElementById('file-upload-wrapper');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            if (this.files && this.files.length > 0) {
+                fileNameDisplay.textContent = this.files[0].name;
+                fileNameDisplay.style.color = 'var(--primary-color)';
+                wrapper.style.borderColor = 'var(--primary-color)';
+                wrapper.style.background = 'rgba(16, 185, 129, 0.1)';
+            } else {
+                fileNameDisplay.textContent = 'No file chosen';
+                fileNameDisplay.style.color = 'var(--text-muted)';
+                wrapper.style.borderColor = 'var(--border-color)';
+                wrapper.style.background = 'rgba(0,0,0,0.2)';
+            }
+        });
+    }
+
+    // Intercept form submission to show loading spinner
+    const uploadForm = document.querySelector('form');
+    if (uploadForm) {
+        uploadForm.addEventListener('submit', function() {
+            showLoading();
+            // Let the browser handle the actual form submission normally
+        });
+    }
+</script>
+{% endblock %}

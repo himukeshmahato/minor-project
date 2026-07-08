@@ -1,0 +1,118 @@
+    <nav id="main-nav">
+        <div class="auth-links">
+            {% if user.is_authenticated %}
+                <div class="profile-dropdown">
+                    <button class="profile-trigger" id="profileTrigger">
+                        <span class="nav-user">👤 <span class="user-text">{{ user.username }}</span></span>
+                    </button>
+                    <div class="dropdown-content" id="profileDropdown">
+                        <div class="dropdown-header">
+                            <strong>{{ user.username }}</strong>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: none; letter-spacing: normal;">Ready to play!</span>
+                        </div>
+                        <a href="/">🏠 Home</a>
+                        <a href="{% url 'quiz:upload' %}">⬆️ Upload PDF</a>
+                        <div class="dropdown-speed-container game-only" style="display: none;">
+                            <label>Speed: <span id="nav-speed-val" style="color: var(--accent-color);">1.00x</span></label>
+                            <input type="range" id="nav-speed-slider" min="0.005" max="2.0" step="0.005" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
+                        </div>
+                        <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
+                        <a href="#" class="install-app-btn" style="display: none; color: #10b981;">📲 Install App</a>
+                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;">⏹️ Exit Game</a>
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0;">
+                        <a href="{% url 'quiz:logout' %}" style="color: #ef4444;">🚪 Logout</a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="profile-dropdown">
+                    <button class="profile-trigger" id="profileTrigger">
+                        <span class="nav-user">👤 <span class="user-text">Guest</span></span>
+                    </button>
+                    <div class="dropdown-content" id="profileDropdown">
+                        <div class="dropdown-header">
+                            <strong>Welcome!</strong>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: none; letter-spacing: normal;">Sign in to save progress</span>
+                        </div>
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0;">
+                        <a href="/">🏠 Home</a>
+                        <a href="{% url 'quiz:login' %}">🔑 Login</a>
+                        <a href="{% url 'quiz:register' %}">📝 Register</a>
+                        <div class="dropdown-speed-container game-only" style="display: none;">
+                            <label>Speed: <span id="nav-guest-speed-val" style="color: var(--accent-color);">1.00x</span></label>
+                            <input type="range" id="nav-guest-speed-slider" min="0.005" max="2.0" step="0.005" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
+                        </div>
+                        <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
+                        <a href="#" class="install-app-btn" style="display: none; color: #10b981;">📲 Install App</a>
+                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;">⏹️ Exit Game</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </nav>
+    <script>
+        // Global initialization of event listeners (registered exactly once)
+        if (!window.qfInitialized) {
+            window.qfInitialized = true;
+
+            // Profile dropdown click logic using event delegation
+            document.addEventListener('click', function(e) {
+                const trigger = e.target.closest('#profileTrigger');
+                const dropdown = document.getElementById('profileDropdown');
+                
+                if (trigger && dropdown) {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('show');
+                } else if (dropdown) {
+                    if (!dropdown.contains(e.target) && (!trigger || !trigger.contains(e.target))) {
+                        dropdown.classList.remove('show');
+                    }
+                }
+            });
+
+            // Fullscreen Toggle buttons click logic using event delegation
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('.toggle-fs-btn');
+                if (btn) {
+                    e.preventDefault();
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    } else {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                }
+            });
+
+            // Listen to native fullscreen changes to keep localStorage flag in sync
+            document.addEventListener('fullscreenchange', () => {
+                if (document.fullscreenElement) {
+                    localStorage.setItem('qf_fullscreen', 'true');
+                } else {
+                    localStorage.setItem('qf_fullscreen', 'false');
+                }
+            });
+
+            // Auto-restore fullscreen preference on first interaction if opted-in
+            function restoreFullscreenPreference(e) {
+                // If they clicked the toggle button, let the toggle button's handler handle it
+                if (e && e.target && e.target.closest('.toggle-fs-btn')) {
+                    document.removeEventListener('click', restoreFullscreenPreference);
+                    document.removeEventListener('touchstart', restoreFullscreenPreference);
+                    return;
+                }
+                
+                if (localStorage.getItem('qf_fullscreen') === 'true' && !document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    }
+                }
+                // Clean up listeners
+                document.removeEventListener('click', restoreFullscreenPreference);
+                document.removeEventListener('touchstart', restoreFullscreenPreference);
+            }
+
+            if (localStorage.getItem('qf_fullscreen') === 'true' && !document.fullscreenElement) {
+                document.addEventListener('click', restoreFullscreenPreference);
+                document.addEventListener('touchstart', restoreFullscreenPreference);
+            }
+        }
+    </script>

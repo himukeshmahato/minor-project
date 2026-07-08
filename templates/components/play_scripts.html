@@ -1,0 +1,111 @@
+<script>
+    (function () {
+        let selectedCount = 10;
+        let selectedLives = 3;
+
+        const countBtns = document.querySelectorAll('.option-btn');
+        countBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                countBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedCount = parseInt(btn.dataset.count);
+            });
+        });
+        // Initialize default visually
+        if (countBtns.length) countBtns[0].click();
+
+        const lifeBtns = document.querySelectorAll('.life-btn');
+        lifeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                lifeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedLives = parseInt(btn.dataset.lives);
+            });
+        });
+        // Initialize default lives visually
+        if (lifeBtns.length) lifeBtns[0].click();
+
+        const speedSlider = document.getElementById('speed-slider');
+        const speedDisplay = document.getElementById('speed-val-display');
+        const navSliders = [document.getElementById('nav-speed-slider'), document.getElementById('nav-guest-speed-slider')];
+        const navDisplays = [document.getElementById('nav-speed-val'), document.getElementById('nav-guest-speed-val')];
+
+        function updateAllSpeeds(val) {
+            const floatVal = parseFloat(val).toFixed(2);
+            window.GAME_SPEED = parseFloat(val);
+
+            if (speedSlider) speedSlider.value = val;
+            if (speedDisplay) speedDisplay.textContent = floatVal + 'x';
+
+            navSliders.forEach(s => { if (s) s.value = val; });
+            navDisplays.forEach(d => { if (d) d.textContent = floatVal + 'x'; });
+        }
+
+        if (speedSlider) {
+            speedSlider.addEventListener('input', (e) => updateAllSpeeds(e.target.value));
+        }
+
+        navSliders.forEach(s => {
+            if (s) s.addEventListener('input', (e) => updateAllSpeeds(e.target.value));
+        });
+
+        document.getElementById('start-game-btn').addEventListener('click', () => {
+            window.GAME_SPEED = speedSlider ? parseFloat(speedSlider.value) : 1.0;
+            window.QUESTION_COUNT = selectedCount;
+            window.GAME_LIVES = selectedLives;
+
+            document.getElementById('game-lobby').style.display = 'none';
+            document.getElementById('game-container').style.filter = 'none';
+            document.body.classList.add('distraction-free');
+
+            // Show the speed controller and menu items in the nav dropdown
+            document.querySelectorAll('.game-only').forEach(el => el.style.display = 'block');
+
+            // Position the profile icon exactly inside the Phaser canvas boundaries using a ResizeObserver to prevent vibration
+            const container = document.getElementById('game-container');
+            const nav = document.getElementById('main-nav');
+            
+            if (nav && container) {
+                // We no longer append child, we keep it in the normal DOM but position it fixed
+                const updateNavPosition = () => {
+                    const canvas = container.querySelector('canvas');
+                    if (canvas && document.body.classList.contains('distraction-free')) {
+                        const rect = canvas.getBoundingClientRect();
+                        nav.style.position = 'fixed';
+                        nav.style.top = (rect.top + 20) + 'px';
+                        nav.style.right = (window.innerWidth - rect.right + 20) + 'px';
+                        nav.style.left = 'auto';
+                        nav.style.bottom = 'auto';
+                    } else if (!document.body.classList.contains('distraction-free')) {
+                        nav.style.position = '';
+                        nav.style.top = '';
+                        nav.style.right = '';
+                        nav.style.left = '';
+                        nav.style.bottom = '';
+                    }
+                };
+                
+                // Use ResizeObserver instead of setInterval to avoid sub-pixel vibration
+                const resizeObserver = new ResizeObserver(() => {
+                    // Small delay to ensure Phaser has completed its layout scaling
+                    setTimeout(updateNavPosition, 10);
+                });
+                resizeObserver.observe(container);
+                
+                // Initial placement
+                setTimeout(updateNavPosition, 500); // Give canvas time to inject
+            }
+
+            // Force Fullscreen
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log("Fullscreen request failed: ", err);
+                });
+            }
+
+            if (typeof initPhaserGame === 'function') {
+                initPhaserGame();
+            }
+        });
+    })();
+</script>

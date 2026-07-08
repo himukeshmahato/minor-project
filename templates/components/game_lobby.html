@@ -1,0 +1,54 @@
+    <!-- Game Lobby / Pre-start Screen -->
+    <div id="game-lobby" class="game-lobby-overlay">
+        <div class="game-config-card">
+            <h3 style="color: var(--primary-color); font-size: 1.8rem; margin-top:0; margin-bottom: 0.5rem;">Ready for
+                Launch?</h3>
+            <p style="color: var(--text-muted); margin-bottom: 2.5rem;">Configure your training session before starting.
+            </p>
+
+            <div style="margin: 2rem 0; text-align: left;">
+                <label
+                    style="color: var(--text-muted); font-weight: bold; display: block; margin-bottom: 0.8rem; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em;">Question
+                    Count:</label>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="btn option-btn btn-outline" data-count="10">10 MCQs</button>
+                    <button type="button" class="btn option-btn btn-outline" data-count="20">20 MCQs</button>
+                    <button type="button" class="btn option-btn btn-outline" data-count="30">30 MCQs</button>
+                    <button type="button" class="btn option-btn btn-outline" data-count="50">50 MCQs</button>
+                </div>
+            </div>
+
+            <div style="margin: 2rem 0; text-align: left;">
+                <label
+                    style="color: var(--text-muted); font-weight: bold; display: block; margin-bottom: 0.8rem; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em;">Lives
+                    (Attempt Limit):</label>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="btn life-btn btn-outline" data-lives="3">3 ❤️</button>
+                    <button type="button" class="btn life-btn btn-outline" data-lives="5">5 ❤️</button>
+                    <button type="button" class="btn life-btn btn-outline" data-lives="7">7 ❤️</button>
+                </div>
+            </div>
+
+            <div style="margin: 2rem 0; text-align: left;">
+                <label
+                    style="color: var(--text-muted); font-weight: bold; display: block; margin-bottom: 1rem; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.05em;">Game
+                    Speed Multiplier: <span id="speed-val-display"
+                        style="color: var(--accent-color); margin-left: 10px;">1.0x</span></label>
+                <div style="display: flex; gap: 1rem; align-items: center; color: var(--text-muted); font-weight: 600;">
+                    <span style="font-size: 0.8rem; color: #10b981;">Snails Pace</span>
+                    <input type="range" id="speed-slider" min="0.005" max="2.0" step="0.005" value="1.0"
+                        style="flex: 1; accent-color: var(--primary-color); cursor: pointer;">
+                    <span style="font-size: 0.8rem; color: #ef4444;">Lightning</span>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; text-align: center;">Set below
+                    0.1x for maximum reading time.</p>
+            </div>
+
+            <p style="font-size:0.75rem; color: #6b8c72; margin-bottom: 2rem; font-style: italic;">Note: If the PDF has
+                fewer questions than selected, all available will be used.</p>
+
+            <button id="start-game-btn" class="btn btn-primary"
+                style="width: 100%; font-size: 1.1rem; padding: 1.1rem; border-radius: 12px; font-weight: 800;">🚀
+                Initiate Game</button>
+        </div>
+    </div>

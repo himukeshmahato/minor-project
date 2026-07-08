@@ -1,0 +1,141 @@
+    <script>
+        // PWA Install prompt handling
+        window.deferredInstallPrompt = null;
+        let nativePromptAvailable = false;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.deferredInstallPrompt = e;
+            nativePromptAvailable = true;
+            // Show all install buttons in dropdowns
+            document.querySelectorAll('.install-app-btn').forEach(btn => {
+                btn.style.display = '';
+            });
+        });
+
+        // Fallback: On mobile over HTTP (IP access), show install button with manual instructions
+        function isMobileDevice() {
+            return /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent);
+        }
+        function isSecureContext() {
+            return window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        }
+
+        // After a short delay, if native prompt hasn't fired and we're on mobile HTTP, show fallback
+        setTimeout(() => {
+            if (!nativePromptAvailable && isMobileDevice() && !window.matchMedia('(display-mode: standalone)').matches) {
+                document.querySelectorAll('.install-app-btn').forEach(btn => {
+                    btn.style.display = '';
+                    btn.dataset.fallback = 'true';
+                });
+            }
+        }, 2000);
+
+        // Handle install button clicks via event delegation
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.install-app-btn');
+            if (!btn) return;
+            e.preventDefault();
+
+            // Native install prompt available (HTTPS / localhost)
+            if (window.deferredInstallPrompt) {
+                window.deferredInstallPrompt.prompt();
+                window.deferredInstallPrompt.userChoice.then(choice => {
+                    if (choice.outcome === 'accepted') {
+                        document.querySelectorAll('.install-app-btn').forEach(b => {
+                            b.style.display = 'none';
+                        });
+                    }
+                    window.deferredInstallPrompt = null;
+                });
+                return;
+            }
+
+            // Fallback: show manual "Add to Home Screen" instructions
+            showInstallGuide();
+        });
+
+        function showInstallGuide() {
+            // Don't create multiple modals
+            if (document.getElementById('install-guide-modal')) return;
+
+            const isAndroid = /Android/i.test(navigator.userAgent);
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            let steps = '';
+            if (isAndroid) {
+                steps = `
+                    <div style="text-align: left; margin: 1.5rem 0;">
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 1:</span> Tap the <strong>⋮ menu</strong> (three dots) at the top-right of Chrome
+                        </p>
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 2:</span> Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>
+                        </p>
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 3:</span> Tap <strong>"Add"</strong> to confirm
+                        </p>
+                    </div>
+                `;
+            } else if (isIOS) {
+                steps = `
+                    <div style="text-align: left; margin: 1.5rem 0;">
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 1:</span> Tap the <strong>Share</strong> button (square with arrow) at the bottom of Safari
+                        </p>
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 2:</span> Scroll down and tap <strong>"Add to Home Screen"</strong>
+                        </p>
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            <span style="color: var(--accent-color); font-weight: 700;">Step 3:</span> Tap <strong>"Add"</strong> to confirm
+                        </p>
+                    </div>
+                `;
+            } else {
+                steps = `
+                    <div style="text-align: left; margin: 1.5rem 0;">
+                        <p style="margin: 0.8rem 0; font-size: 0.95rem;">
+                            Open your browser menu and look for <strong>"Install app"</strong> or <strong>"Add to Home Screen"</strong>.
+                        </p>
+                    </div>
+                `;
+            }
+
+            const modal = document.createElement('div');
+            modal.id = 'install-guide-modal';
+            modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(11,26,19,0.9);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1.5rem;animation:fadeIn 0.3s ease-out;';
+            modal.innerHTML = `
+                <div style="background:var(--surface-color);border:2px solid var(--border-color);border-radius:20px;padding:2rem;max-width:400px;width:100%;box-shadow:0 25px 60px rgba(0,0,0,0.9);text-align:center;">
+                    <h3 style="color:var(--primary-color);font-size:1.4rem;margin:0 0 0.5rem 0;">📲 Install QuizFall</h3>
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.5rem;">
+                        Install this app on your device for quick access!
+                    </p>
+                    ${steps}
+                    <button id="close-install-guide" class="btn btn-primary" style="width:100%;padding:0.8rem;border-radius:12px;font-weight:700;margin-top:0.5rem;">Got it!</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            document.getElementById('close-install-guide').addEventListener('click', () => {
+                modal.remove();
+            });
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) modal.remove();
+            });
+        }
+
+        // Hide install button if app is already installed
+        window.addEventListener('appinstalled', () => {
+            window.deferredInstallPrompt = null;
+            document.querySelectorAll('.install-app-btn').forEach(btn => {
+                btn.style.display = 'none';
+            });
+        });
+
+        // Also hide if running in standalone mode (already installed)
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            document.querySelectorAll('.install-app-btn').forEach(btn => {
+                btn.style.display = 'none';
+            });
+        }
+    </script>
