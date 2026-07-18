@@ -573,6 +573,18 @@
             submitBtn.innerHTML = 'Generating...';
         }
 
+        // Play energetic loading sound (Fetch as Blob to bypass IDM interceptors)
+        fetch('/static/audio/loading.dat')
+            .then(res => res.blob())
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const audio = new Audio(url);
+                audio.loop = true;
+                audio.volume = 0.6;
+                audio.play().catch(err => console.log('Audio play blocked:', err));
+            })
+            .catch(err => console.log('Failed to load energetic sound:', err));
+
         // Rotate engaging texts
         const loadingTexts = [
             "Analyzing Document...",
