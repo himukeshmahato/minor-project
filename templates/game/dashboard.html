@@ -217,7 +217,10 @@
 
         <!-- Right: Chapter Advisory -->
         <div class="stat-card">
-            <h3>Topic Progress & Advisory</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="margin: 0;">Topic Progress & Advisory</h3>
+                <button onclick="document.getElementById('feedback_modal').style.display = 'flex'" class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border-radius: 8px; color: var(--primary-color); border-color: var(--primary-color);">✍️ Send Feedback</button>
+            </div>
             <div class="advisory-container advisory-scroll">
                 {% for subj in grouped_subjects %}
                 <div class="subject-card" style="margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
@@ -267,6 +270,52 @@
                 <p style="color: var(--text-muted);">Play more topics to receive tailored advice.</p>
                 {% endfor %}
             </div>
+        </div>
+
+    <!-- FEEDBACK MODAL -->
+    <div id="feedback_modal" style="display: none; position: fixed; inset: 0; background: rgba(11,26,19,0.85); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; animation: fadeIn 0.3s ease-out;">
+        <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); position: relative; overflow: hidden;">
+            
+            <div style="padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; color: #f8fafc; font-size: 1.3rem;">Learner Feedback</h3>
+                <button onclick="document.getElementById('feedback_modal').style.display = 'none'" class="modal-close-btn" style="background: none; border: none; color: var(--text-muted); font-size: 2rem; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+            </div>
+            
+            <div style="padding: 1.5rem;">
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.5;">Collected feedback supports question quality and difficulty adjustment.</p>
+                
+                <form id="feedback_form">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Select Chapter</label>
+                        <select id="fb_chapter" class="form-input" style="width: 100%; cursor: pointer;" required>
+                            <option value="" disabled selected>— Choose Chapter —</option>
+                            {% for pdf in attempted_pdfs %}
+                            <option value="{{ pdf.id }}">{{ pdf.subject }} > {{ pdf.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Question Quality</label>
+                        <select id="fb_quality" class="form-input" style="width: 100%; cursor: pointer;">
+                            <option value="Excellent">Excellent</option>
+                            <option value="Good" selected>Good</option>
+                            <option value="Average">Average</option>
+                            <option value="Needs Improvement">Needs Improvement</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Additional Comments</label>
+                        <textarea id="fb_comments" class="form-input" rows="4" style="width: 100%; resize: vertical;" placeholder="Example: More formula-based questions are needed..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; border-radius: 12px; font-weight: 800; border: none; letter-spacing: 0.02em;">Save Feedback</button>
+                </form>
+                <div id="fb_message" style="display: none; margin-top: 1rem; padding: 0.8rem; border-radius: 8px; text-align: center; font-size: 0.9rem;"></div>
+            </div>
+        </div>
+    </div>
         </div>
 
     </div>
@@ -456,6 +505,57 @@
             });
         }
     }
+
+    // ── Feedback Submission ───────────────────────────────────────
+    document.getElementById('feedback_form')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const chapterId = document.getElementById('fb_chapter').value;
+        const quality = document.getElementById('fb_quality').value;
+        const comments = document.getElementById('fb_comments').value;
+        const msgDiv = document.getElementById('fb_message');
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'Saving...';
+
+        fetch('/game/api/feedback/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                chapter_id: chapterId,
+                quality: quality,
+                comments: comments
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            msgDiv.style.display = 'block';
+            if (data.status === 'success') {
+                msgDiv.style.background = 'rgba(16,185,129,0.1)';
+                msgDiv.style.color = '#10b981';
+                msgDiv.innerText = 'Feedback saved successfully! Thank you.';
+                this.reset();
+            } else {
+                msgDiv.style.background = 'rgba(239,68,68,0.1)';
+                msgDiv.style.color = '#ef4444';
+                msgDiv.innerText = 'Error: ' + data.message;
+            }
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Save Feedback';
+            setTimeout(() => { msgDiv.style.display = 'none'; }, 5000);
+        })
+        .catch(err => {
+            msgDiv.style.display = 'block';
+            msgDiv.style.background = 'rgba(239,68,68,0.1)';
+            msgDiv.style.color = '#ef4444';
+            msgDiv.innerText = 'Failed to submit feedback.';
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Save Feedback';
+        });
+    });
 </script>
 {% endif %}
 {% endblock %}
