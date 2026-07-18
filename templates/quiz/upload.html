@@ -9,9 +9,23 @@
     </header>
 
     <div class="card" style="padding: 1rem 1.25rem;">
-        {% if error %}
-        <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444; padding: 0.8rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
-            <span>⚠️</span> <strong>Error:</strong> {{ error }}
+        {% if error or form.errors %}
+        <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444; padding: 0.8rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.8rem;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span>⚠️</span> <strong>Error:</strong> {{ error }}
+            </div>
+            {% if form.errors %}
+            <ul style="margin-top: 0.5rem; margin-bottom: 0; padding-left: 20px;">
+                {% for field in form %}
+                    {% for err in field.errors %}
+                        <li>{{ field.label }}: {{ err }}</li>
+                    {% endfor %}
+                {% endfor %}
+                {% for err in form.non_field_errors %}
+                    <li>{{ err }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
         {% endif %}
 
@@ -22,12 +36,18 @@
                  STEP 1: SUBJECT
             ══════════════════════════════════════════ -->
             <div class="form-group" style="margin-bottom: 1rem;">
-                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
-                    <span style="background: var(--primary-color); color: #000; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0;">1</span>
-                    Select Subject
-                </label>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <span style="background: var(--primary-color); color: #000; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0;">1</span>
+                        Select Subject
+                    </label>
+                    <div id="subject_actions" style="display: none; gap: 12px; align-items: center;">
+                        <button type="button" id="edit_subject_btn" title="Edit Subject" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--text-muted); padding: 0; transition: transform 0.2s;">✏️</button>
+                        <button type="button" id="delete_subject_btn" title="Delete Subject" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #ef4444; padding: 0; transition: transform 0.2s;">🗑️</button>
+                    </div>
+                </div>
 
-                <!-- Default view: Subject dropdown + "+ New" button -->
+                <!-- Default view: Subject dropdown + actions -->
                 <div id="subject_dropdown_row" style="display: flex; gap: 8px; align-items: center;">
                     <select id="subject_select" class="form-input" style="flex: 1; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg fill=\'%2394a3b8\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z\'/></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 36px; font-size: 0.85rem;">
                         <option value="" disabled selected>— Choose a Subject —</option>
@@ -35,13 +55,14 @@
                             <option value="{{ subj }}">{{ subj }}</option>
                         {% endfor %}
                     </select>
+                    
                     <button type="button" id="add_subject_btn" title="Create a new subject"
                         style="flex-shrink: 0; padding: 0.58rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--primary-color); background: transparent; color: var(--primary-color); font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
                         + New
                     </button>
                 </div>
 
-                <!-- New subject input row (hidden by default) -->
+                <!-- New/Edit subject input row (hidden by default) -->
                 <div id="subject_input_row" style="display: none; margin-top: 0.5rem;">
                     <input type="text" id="new_subject_text" class="form-input"
                         placeholder="Type new subject name…"
@@ -49,11 +70,11 @@
                     <div style="display: flex; gap: 8px;">
                         <button type="button" id="subject_create_btn"
                             style="flex: 1; padding: 0.5rem; border-radius: 8px; border: 1.5px solid var(--primary-color); background: var(--primary-color); color: #000; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
-                            ✓ Create Subject
+                            ✔️ Save
                         </button>
                         <button type="button" id="subject_cancel_btn"
                             style="padding: 0.5rem 0.9rem; border-radius: 8px; border: 1.5px solid #ef4444; background: transparent; color: #ef4444; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
-                            ✕ Cancel
+                            ✖ Cancel
                         </button>
                     </div>
                 </div>
@@ -68,29 +89,37 @@
             <!-- Hidden real form fields (submitted to Django) -->
             <div style="display: none;">{{ form.subject }}</div>
             <div style="display: none;">{{ form.title }}</div>
+            <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
 
             <!-- ══════════════════════════════════════════
                  STEP 2: CHAPTER  (disabled until subject confirmed)
             ══════════════════════════════════════════ -->
             <div id="chapter_section" class="form-group" style="margin-bottom: 1rem; opacity: 0.4; pointer-events: none; transition: opacity 0.3s ease;">
-                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
-                    <span id="step2_badge" style="background: var(--text-muted); color: #000; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; transition: background 0.3s;">2</span>
-                    Select Chapter
-                    <span id="chapter_hint" style="color: var(--text-muted); font-weight: 400; font-size: 0.75rem; transition: opacity 0.3s;">(select subject first)</span>
-                </label>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <label style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <span id="step2_badge" style="background: var(--text-muted); color: #000; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; transition: background 0.3s;">2</span>
+                        Select Chapter
+                        <span id="chapter_hint" style="color: var(--text-muted); font-weight: 400; font-size: 0.75rem; transition: opacity 0.3s;">(select subject first)</span>
+                    </label>
+                    <div id="chapter_actions" style="display: none; gap: 12px; align-items: center;">
+                        <button type="button" id="edit_chapter_btn" title="Edit Chapter" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--text-muted); padding: 0; transition: transform 0.2s;">✏️</button>
+                        <button type="button" id="delete_chapter_btn" title="Delete Chapter" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #ef4444; padding: 0; transition: transform 0.2s;">🗑️</button>
+                    </div>
+                </div>
 
-                <!-- Default view: Chapter dropdown + "+ New" button -->
+                <!-- Default view: Chapter dropdown + actions -->
                 <div id="chapter_dropdown_row" style="display: flex; gap: 8px; align-items: center;">
                     <select id="chapter_select" class="form-input" style="flex: 1; cursor: pointer; appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;utf8,<svg fill=\'%2394a3b8\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z\'/></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 36px; font-size: 0.85rem;">
                         <option value="" disabled selected>— Choose a Chapter —</option>
                     </select>
+                    
                     <button type="button" id="add_chapter_btn" title="Create a new chapter"
                         style="flex-shrink: 0; padding: 0.58rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--primary-color); background: transparent; color: var(--primary-color); font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
                         + New
                     </button>
                 </div>
 
-                <!-- New chapter input row (hidden by default) -->
+                <!-- New/Edit chapter input row (hidden by default) -->
                 <div id="chapter_input_row" style="display: none; margin-top: 0.5rem;">
                     <input type="text" id="new_chapter_text" class="form-input"
                         placeholder="Type new chapter name…"
@@ -98,11 +127,11 @@
                     <div style="display: flex; gap: 8px;">
                         <button type="button" id="chapter_create_btn"
                             style="flex: 1; padding: 0.5rem; border-radius: 8px; border: 1.5px solid var(--primary-color); background: var(--primary-color); color: #000; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
-                            ✓ Create Chapter
+                            ✔️ Save
                         </button>
                         <button type="button" id="chapter_cancel_btn"
                             style="padding: 0.5rem 0.9rem; border-radius: 8px; border: 1.5px solid #ef4444; background: transparent; color: #ef4444; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
-                            ✕ Cancel
+                            ✖ Cancel
                         </button>
                     </div>
                 </div>
@@ -162,12 +191,16 @@
 
 <script>
 (function() {
-    // ── Data from server ──────────────────────────────────────────
+    // ── Data from server ───────────────────────────────────────────
     const existingChapters = JSON.parse('{{ existing_chapters_json|escapejs }}');
+    const csrfToken = document.getElementById('csrf_token') ? document.getElementById('csrf_token').value : document.querySelector('[name="csrfmiddlewaretoken"]').value;
 
-    // ── DOM refs ──────────────────────────────────────────────────
+    // ── DOM refs ───────────────────────────────────────────────────
     const subjectSelect       = document.getElementById('subject_select');
     const addSubjectBtn       = document.getElementById('add_subject_btn');
+    const subjectActions      = document.getElementById('subject_actions');
+    const editSubjectBtn      = document.getElementById('edit_subject_btn');
+    const deleteSubjectBtn    = document.getElementById('delete_subject_btn');
     const subjectDropdownRow  = document.getElementById('subject_dropdown_row');
     const subjectInputRow     = document.getElementById('subject_input_row');
     const newSubjectText      = document.getElementById('new_subject_text');
@@ -176,21 +209,29 @@
     const subjectBadge        = document.getElementById('subject_confirmed_badge');
     const subjectBadgeText    = document.getElementById('subject_badge_text');
     const subjectChangeBtn    = document.getElementById('subject_change_btn');
-    const subjectHiddenInput  = document.getElementById('{{ form.subject.id_for_label }}');
+    
+    // Fallback to name selector if ID fails
+    const subjectHiddenInput  = document.getElementById('{{ form.subject.id_for_label }}') || document.querySelector('[name="subject"]');
 
     const chapterSection      = document.getElementById('chapter_section');
     const chapterSelect       = document.getElementById('chapter_select');
     const addChapterBtn       = document.getElementById('add_chapter_btn');
+    const chapterActions      = document.getElementById('chapter_actions');
+    const chapterDropdownRow  = document.getElementById('chapter_dropdown_row');
+    const editChapterBtn      = document.getElementById('edit_chapter_btn');
+    const deleteChapterBtn    = document.getElementById('delete_chapter_btn');
     const chapterInputRow     = document.getElementById('chapter_input_row');
     const newChapterText      = document.getElementById('new_chapter_text');
     const chapterCreateBtn    = document.getElementById('chapter_create_btn');
     const chapterCancelBtn    = document.getElementById('chapter_cancel_btn');
     const chapterHintSpan     = document.getElementById('chapter_hint');
     const step2Badge          = document.getElementById('step2_badge');
-    const chapterHiddenInput  = document.getElementById('{{ form.title.id_for_label }}');
+    const chapterHiddenInput  = document.getElementById('{{ form.title.id_for_label }}') || document.querySelector('[name="title"]');
 
     // ── State ─────────────────────────────────────────────────────
     let confirmedSubject = '';   // empty = nothing locked in yet
+    let editingOldSubject = null; // null if creating new
+    let editingOldChapter = null; // null if creating new
 
     // ── Helpers ───────────────────────────────────────────────────
     function lockChapterSection(enabled) {
@@ -201,7 +242,6 @@
     }
 
     function populateChapterDropdown(subject) {
-        // Rebuild the chapter dropdown with only this subject's chapters
         chapterSelect.innerHTML = '<option value="" disabled selected>— Choose a Chapter —</option>';
         const chapters = existingChapters[subject] || [];
         chapters.forEach(ch => {
@@ -211,49 +251,53 @@
             chapterSelect.appendChild(opt);
         });
         chapterSelect.value = '';
-        chapterHiddenInput.value = '';
-        // Also hide any open input row
+        if (chapterHiddenInput) chapterHiddenInput.value = '';
         chapterInputRow.style.display = 'none';
         newChapterText.value = '';
+        chapterActions.style.display = 'none';
     }
 
     function confirmSubject(val) {
         confirmedSubject = val;
-        subjectHiddenInput.value = val;
+        if (subjectHiddenInput) subjectHiddenInput.value = val;
 
-        // Show confirmation badge, hide both dropdown + input rows
         subjectDropdownRow.style.display = 'none';
         subjectInputRow.style.display    = 'none';
         subjectBadge.style.display       = 'flex';
         subjectBadgeText.textContent     = '📚 ' + val;
 
-        // Unlock chapter section and populate it
         lockChapterSection(true);
         populateChapterDropdown(val);
     }
 
     function resetSubject() {
         confirmedSubject = '';
-        subjectHiddenInput.value = '';
-        chapterHiddenInput.value = '';
+        if (subjectHiddenInput) subjectHiddenInput.value = '';
+        if (chapterHiddenInput) chapterHiddenInput.value = '';
 
         subjectBadge.style.display      = 'none';
         subjectInputRow.style.display   = 'none';
         subjectDropdownRow.style.display = 'flex';
         subjectSelect.value             = '';
         newSubjectText.value            = '';
+        subjectActions.style.display    = 'none';
 
         lockChapterSection(false);
         chapterSelect.innerHTML = '<option value="" disabled selected>— Choose a Chapter —</option>';
     }
 
-    // ── Subject: dropdown change ──────────────────────────────────
+    // ── Subject Actions ───────────────────────────────────────────
     subjectSelect.addEventListener('change', function() {
-        confirmSubject(this.value);
+        const val = this.value;
+        if (val) {
+            subjectActions.style.display = 'flex';
+            // Auto-confirm on select (matches original layout)
+            confirmSubject(val);
+        }
     });
 
-    // ── Subject: "+ New" button ───────────────────────────────────
     addSubjectBtn.addEventListener('click', function() {
+        editingOldSubject = null;
         subjectDropdownRow.style.display = 'none';
         subjectInputRow.style.display    = 'block';
         newSubjectText.value             = '';
@@ -261,86 +305,201 @@
         newSubjectText.focus();
     });
 
-    // ── Subject: Create ───────────────────────────────────────────
-    function doCreateSubject() {
+    editSubjectBtn.addEventListener('click', function() {
+        const val = subjectSelect.value;
+        if (!val) return;
+        editingOldSubject = val;
+        subjectBadge.style.display       = 'none'; // hide badge during edit
+        subjectDropdownRow.style.display = 'none';
+        subjectInputRow.style.display    = 'block';
+        newSubjectText.value             = val;
+        newSubjectText.style.borderColor = '';
+        newSubjectText.focus();
+    });
+
+    deleteSubjectBtn.addEventListener('click', function() {
+        const val = subjectSelect.value;
+        if (!val) return;
+        if (confirm(`Are you sure you want to delete the subject "${val}"?\nThis will remove all associated chapters and games permanently.`)) {
+            delete existingChapters[val];
+            Array.from(subjectSelect.options).forEach(opt => {
+                if(opt.value === val) opt.remove();
+            });
+            resetSubject(); // hide everything and show dropdown
+            
+            fetch('/quiz/api/delete-subject/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ subject: val })
+            });
+        }
+    });
+
+    function doSaveSubject() {
         const val = newSubjectText.value.trim();
         if (!val) {
             newSubjectText.style.borderColor = '#ef4444';
             newSubjectText.focus();
             return;
         }
-        newSubjectText.style.borderColor = '';
-
-        // Add to select dropdown if new
-        const already = Array.from(subjectSelect.options).some(o => o.value === val);
-        if (!already) {
-            const opt = document.createElement('option');
-            opt.value = opt.textContent = val;
-            subjectSelect.appendChild(opt);
+        
+        if (editingOldSubject && editingOldSubject !== val) {
+            // Edit existing
+            existingChapters[val] = existingChapters[editingOldSubject];
+            delete existingChapters[editingOldSubject];
+            Array.from(subjectSelect.options).forEach(opt => {
+                if(opt.value === editingOldSubject) {
+                    opt.value = val;
+                    opt.textContent = val;
+                }
+            });
+            fetch('/quiz/api/edit-subject/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ old_name: editingOldSubject, new_name: val })
+            });
+        } else if (!editingOldSubject) {
+            // Create new
+            const already = Array.from(subjectSelect.options).some(o => o.value === val);
+            if (!already) {
+                const opt = document.createElement('option');
+                opt.value = opt.textContent = val;
+                subjectSelect.appendChild(opt);
+            }
+            if (!existingChapters[val]) existingChapters[val] = [];
         }
-        if (!existingChapters[val]) existingChapters[val] = [];
 
+        newSubjectText.style.borderColor = '';
+        subjectSelect.value = val;
+        subjectActions.style.display = 'flex';
         confirmSubject(val);
     }
-    subjectCreateBtn.addEventListener('click', doCreateSubject);
-    newSubjectText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doCreateSubject(); } });
+    
+    subjectCreateBtn.addEventListener('click', doSaveSubject);
+    newSubjectText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSaveSubject(); } });
 
-    // ── Subject: Cancel ───────────────────────────────────────────
     subjectCancelBtn.addEventListener('click', function() {
         subjectInputRow.style.display    = 'none';
-        subjectDropdownRow.style.display = 'flex';
         newSubjectText.value             = '';
         newSubjectText.style.borderColor = '';
+        if (subjectSelect.value) {
+            confirmSubject(subjectSelect.value);
+            subjectBadge.style.display = 'flex';
+        } else {
+            subjectDropdownRow.style.display = 'flex';
+        }
     });
 
-    // ── Subject: Change badge button ──────────────────────────────
-    subjectChangeBtn.addEventListener('click', resetSubject);
+    subjectChangeBtn.addEventListener('click', function() {
+        resetSubject();
+        // Since we are resetting, ensure edit/delete buttons map to whatever is currently selected in dropdown if any
+        if (subjectSelect.value) {
+            subjectActions.style.display = 'flex';
+        }
+    });
 
-    // ── Chapter: dropdown change ──────────────────────────────────
+    // ── Chapter Actions ───────────────────────────────────────────
     chapterSelect.addEventListener('change', function() {
-        chapterHiddenInput.value = this.value;
-        chapterInputRow.style.display = 'none';
+        const val = this.value;
+        if (val) {
+            if (chapterHiddenInput) chapterHiddenInput.value = val;
+            chapterActions.style.display = 'flex';
+            chapterInputRow.style.display = 'none';
+        }
     });
 
-    // ── Chapter: "+ New" button ───────────────────────────────────
     addChapterBtn.addEventListener('click', function() {
+        editingOldChapter = null;
+        chapterDropdownRow.style.display = 'none';
         chapterInputRow.style.display = 'block';
         newChapterText.value          = '';
         newChapterText.style.borderColor = '';
         newChapterText.focus();
     });
 
-    // ── Chapter: Create ───────────────────────────────────────────
-    function doCreateChapter() {
+    editChapterBtn.addEventListener('click', function() {
+        const val = chapterSelect.value;
+        if (!val) return;
+        editingOldChapter = val;
+        chapterDropdownRow.style.display = 'none';
+        chapterInputRow.style.display = 'block';
+        newChapterText.value          = val;
+        newChapterText.style.borderColor = '';
+        newChapterText.focus();
+    });
+
+    deleteChapterBtn.addEventListener('click', function() {
+        const val = chapterSelect.value;
+        if (!val || !confirmedSubject) return;
+        if (confirm(`Are you sure you want to delete chapter "${val}"?\nThis will permanently delete all associated games.`)) {
+            existingChapters[confirmedSubject] = existingChapters[confirmedSubject].filter(c => c !== val);
+            Array.from(chapterSelect.options).forEach(opt => {
+                if(opt.value === val) opt.remove();
+            });
+            chapterSelect.value = '';
+            if (chapterHiddenInput) chapterHiddenInput.value = '';
+            chapterActions.style.display = 'none';
+            
+            fetch('/quiz/api/delete-chapter/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ subject: confirmedSubject, title: val })
+            });
+        }
+    });
+
+    function doSaveChapter() {
         const val = newChapterText.value.trim();
         if (!val) {
             newChapterText.style.borderColor = '#ef4444';
             newChapterText.focus();
             return;
         }
+
+        if (editingOldChapter && editingOldChapter !== val) {
+            // Edit existing
+            const idx = existingChapters[confirmedSubject].indexOf(editingOldChapter);
+            if(idx > -1) existingChapters[confirmedSubject][idx] = val;
+            
+            Array.from(chapterSelect.options).forEach(opt => {
+                if(opt.value === editingOldChapter) {
+                    opt.value = val;
+                    opt.textContent = val;
+                }
+            });
+            fetch('/quiz/api/edit-chapter/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ subject: confirmedSubject, old_title: editingOldChapter, new_title: val })
+            });
+        } else if (!editingOldChapter) {
+            // Create new
+            const already = Array.from(chapterSelect.options).some(o => o.value === val);
+            if (!already) {
+                const opt = document.createElement('option');
+                opt.value = opt.textContent = val;
+                chapterSelect.appendChild(opt);
+            }
+            if (confirmedSubject && !existingChapters[confirmedSubject].includes(val)) {
+                existingChapters[confirmedSubject].push(val);
+            }
+        }
+
         newChapterText.style.borderColor = '';
-
-        // Add to chapter dropdown if new
-        const already = Array.from(chapterSelect.options).some(o => o.value === val);
-        if (!already) {
-            const opt = document.createElement('option');
-            opt.value = opt.textContent = val;
-            chapterSelect.appendChild(opt);
-        }
-        if (confirmedSubject && !existingChapters[confirmedSubject].includes(val)) {
-            existingChapters[confirmedSubject].push(val);
-        }
-
         chapterSelect.value = val;
-        chapterHiddenInput.value = val;
+        if (chapterHiddenInput) chapterHiddenInput.value = val;
+        
         chapterInputRow.style.display = 'none';
+        chapterDropdownRow.style.display = 'flex';
+        chapterActions.style.display = 'flex';
     }
-    chapterCreateBtn.addEventListener('click', doCreateChapter);
-    newChapterText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doCreateChapter(); } });
+    
+    chapterCreateBtn.addEventListener('click', doSaveChapter);
+    newChapterText.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSaveChapter(); } });
 
-    // ── Chapter: Cancel ───────────────────────────────────────────
     chapterCancelBtn.addEventListener('click', function() {
         chapterInputRow.style.display = 'none';
+        chapterDropdownRow.style.display = 'flex';
         newChapterText.value          = '';
         newChapterText.style.borderColor = '';
     });
@@ -367,25 +526,23 @@
 
     // ── Form submit: validate then show loader ────────────────────
     document.querySelector('form').addEventListener('submit', function(e) {
-        if (!subjectHiddenInput.value.trim()) {
+        if (!subjectHiddenInput || !subjectHiddenInput.value.trim()) {
             e.preventDefault();
             alert('Please select or create a Subject first.');
             return;
         }
-        if (!chapterHiddenInput.value.trim()) {
+        if (!chapterHiddenInput || !chapterHiddenInput.value.trim()) {
             e.preventDefault();
             alert('Please select or create a Chapter.');
             return;
         }
-        document.getElementById('loading-overlay').style.display = 'flex';
+        if (fileInput && (!fileInput.files || fileInput.files.length === 0)) {
+            e.preventDefault();
+            alert('Please select a PDF or Image note to upload.');
+            return;
+        }
     });
 
-    // ── Init: if no subjects exist, immediately open "+ New" mode ─
-    if (Object.keys(existingChapters).length === 0) {
-        subjectDropdownRow.style.display = 'none';
-        subjectInputRow.style.display    = 'block';
-        newSubjectText.focus();
-    }
 })();
 </script>
 {% endblock %}

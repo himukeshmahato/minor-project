@@ -1,5 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
+import json
 from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from .forms import PDFDocumentForm, UserRegisterForm
 from .models import PDFDocument, TextChunk, Question
@@ -210,3 +212,43 @@ def get_questions(request, pdf_id):
         questions_data = questions_data[:int(limit)]
         
     return JsonResponse({'questions': questions_data, 'count': len(questions_data)})
+
+@login_required
+def api_edit_subject(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        old_name = data.get('old_name')
+        new_name = data.get('new_name')
+        PDFDocument.objects.filter(user=request.user, subject=old_name).update(subject=new_name)
+        return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': 'error'}, status=400)
+
+@login_required
+def api_delete_subject(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        subject = data.get('subject')
+        PDFDocument.objects.filter(user=request.user, subject=subject).delete()
+        return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': 'error'}, status=400)
+
+@login_required
+def api_edit_chapter(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        subject = data.get('subject')
+        old_title = data.get('old_title')
+        new_title = data.get('new_title')
+        PDFDocument.objects.filter(user=request.user, subject=subject, title=old_title).update(title=new_title)
+        return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': 'error'}, status=400)
+
+@login_required
+def api_delete_chapter(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        subject = data.get('subject')
+        title = data.get('title')
+        PDFDocument.objects.filter(user=request.user, subject=subject, title=title).delete()
+        return JsonResponse({'status': 'success'})
+    return JsonResponse({'status': 'error'}, status=400)
