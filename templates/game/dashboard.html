@@ -167,61 +167,7 @@
     }
     .action-card-cta:hover { opacity: 0.8; }
 
-    /* Modal */
-    #chapter-modal-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(11,26,19,0.88);
-        backdrop-filter: blur(14px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 9000;
-        padding: 1.5rem;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.25s ease;
-    }
-    #chapter-modal-overlay.open {
-        opacity: 1;
-        pointer-events: all;
-    }
-    #chapter-modal-box {
-        background: var(--surface-color);
-        border: 2px solid var(--border-color);
-        border-radius: 20px;
-        padding: 2rem;
-        width: 100%;
-        max-width: 600px;
-        box-shadow: 0 30px 80px rgba(0,0,0,0.9);
-        transform: translateY(20px);
-        transition: transform 0.25s ease;
-        position: relative;
-    }
-    #chapter-modal-overlay.open #chapter-modal-box { transform: translateY(0); }
-    #chapter-modal-title {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: #fbbf24;
-        margin: 0 0 1.5rem;
-        line-height: 1.4;
-        padding-right: 2.5rem;
-    }
-    .modal-close-btn {
-        position: absolute;
-        top: 1.2rem; right: 1.2rem;
-        background: rgba(255,255,255,0.06);
-        border: 1px solid var(--border-color);
-        color: #94a3b8;
-        border-radius: 50%;
-        width: 34px; height: 34px;
-        display: flex; align-items: center; justify-content: center;
-        cursor: pointer;
-        font-size: 1.1rem;
-        transition: background 0.2s, color 0.2s;
-    }
     .modal-close-btn:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
-    #modal-chart-wrap { position: relative; height: 280px; width: 100%; }
 </style>
 {% endblock %}
 
@@ -241,6 +187,7 @@
     {% else %}
 
     <!-- ══ Main 2-column grid ══════════════════════════════════════ -->
+    <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
     <div class="dashboard-grid">
 
         <!-- Left: Stats + Progress chart -->
@@ -270,19 +217,51 @@
 
         <!-- Right: Chapter Advisory -->
         <div class="stat-card">
-            <h3>Chapter Revision Advisory</h3>
+            <h3>Topic Progress & Advisory</h3>
             <div class="advisory-container advisory-scroll">
-                {% for advice in advisories %}
-                <div class="advice-card" style="border-left: 4px solid {{ advice.color }}; position: relative;">
-                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px; margin-bottom: 0.8rem;">
-                        <h4 style="margin: 0; color: #f8fafc; font-size: 1rem; line-height: 1.4; flex: 1;">{{ advice.chapter_name }}</h4>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                            <span style="background: {{ advice.color }}; color: #000; padding: 0.3rem 0.6rem; border-radius: 20px; font-weight: bold; font-size: 0.82rem;">{{ advice.accuracy }}%</span>
-                            <button class="chart-icon-btn" title="View chapter progress chart" onclick="openChapterModal('{{ advice.pdf_id }}')">📊</button>
+                {% for subj in grouped_subjects %}
+                <div class="subject-card" style="margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
+                    <!-- Subject Header (Click to expand) -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; border-left: 4px solid {{ subj.color }};" onclick="toggleSubject('{{ subj.safe_id }}')">
+                        <h4 style="margin: 0; color: #f8fafc; font-size: 1.1rem; line-height: 1.4; flex: 1;">{{ subj.subject_name }}</h4>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;" onclick="event.stopPropagation()">
+                            <span style="background: {{ subj.color }}; color: #000; padding: 0.3rem 0.6rem; border-radius: 20px; font-weight: bold; font-size: 0.82rem;">{{ subj.avg_accuracy }}%</span>
+                            <button class="chart-icon-btn" title="Toggle subject progress chart" onclick="toggleInlineChart(event, 'subject', '{{ subj.safe_id }}')">📊</button>
+                            <button class="chart-icon-btn" title="Delete Subject" style="color: #ef4444;" onclick="deleteSubject('{{ subj.subject_name|escapejs }}')">🗑️</button>
                         </div>
                     </div>
-                    <p style="margin: 0 0 1rem; font-size: 0.9rem;">{{ advice.advice }}</p>
-                    <a href="{% url 'game:play' advice.pdf_id %}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.82rem; color: {{ advice.color }}; border-color: {{ advice.color }};">Review Area</a>
+                    <!-- Inline Subject Chart (Hidden) -->
+                    <div id="chart_container_subject_{{ subj.safe_id }}" style="display: none; height: 240px; padding: 0.5rem 1rem 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
+                        <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin: 0 0 0.5rem 0;">Chronological trend across all games in this subject</p>
+                        <div style="position: relative; height: 100%; width: 100%;">
+                            <canvas id="chart_canvas_subject_{{ subj.safe_id }}"></canvas>
+                        </div>
+                    </div>
+                    <!-- Chapters List (Hidden by default) -->
+                    <div id="chapters_{{ subj.safe_id }}" style="display: none; padding: 0.5rem 1rem 1rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
+                        {% for chapter in subj.chapters %}
+                        <div style="margin-top: 0.5rem; background: rgba(255,255,255,0.03); border-radius: 8px; border-left: 3px solid {{ chapter.color }}; overflow: hidden;">
+                            <div class="chapter-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.8rem;">
+                                <div style="flex: 1; padding-right: 1rem;">
+                                    <h5 style="margin: 0 0 0.3rem; color: #e2e8f0; font-size: 0.95rem;">{{ chapter.title }}</h5>
+                                    <p style="margin: 0; font-size: 0.8rem; color: #94a3b8;">{{ chapter.advice }}</p>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                                    <span style="color: {{ chapter.color }}; font-weight: bold; font-size: 0.82rem; margin-right: 4px;">{{ chapter.accuracy }}%</span>
+                                    <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem;" title="Toggle chapter progress chart" onclick="toggleInlineChart(event, 'chapter', '{{ chapter.pdf_id }}')">📊</button>
+                                    <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem; color: #ef4444;" title="Delete Chapter" onclick="deleteChapter('{{ subj.subject_name|escapejs }}', '{{ chapter.title|escapejs }}')">🗑️</button>
+                                    <a href="{% url 'game:play' chapter.pdf_id %}" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; color: {{ chapter.color }}; border-color: {{ chapter.color }}; margin-left: 4px;">Play</a>
+                                </div>
+                            </div>
+                            <!-- Inline Chapter Chart (Hidden) -->
+                            <div id="chart_container_chapter_{{ chapter.pdf_id }}" style="display: none; height: 200px; padding: 0.5rem 1rem 1rem; background: rgba(0,0,0,0.15); border-top: 1px solid rgba(255,255,255,0.05);">
+                                <div style="position: relative; height: 100%; width: 100%;">
+                                    <canvas id="chart_canvas_chapter_{{ chapter.pdf_id }}"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
                 </div>
                 {% empty %}
                 <p style="color: var(--text-muted);">Play more topics to receive tailored advice.</p>
@@ -337,17 +316,7 @@
     {% endif %}
 </div>
 
-<!-- ── Chapter modal ─────────────────────────────────────────── -->
-<div id="chapter-modal-overlay" onclick="if(event.target===this) closeChapterModal()">
-    <div id="chapter-modal-box">
-        <button class="modal-close-btn" onclick="closeChapterModal()">✕</button>
-        <p id="chapter-modal-title">Chapter Progress</p>
-        <div id="modal-chart-wrap">
-            <canvas id="chapterModalChart"></canvas>
-        </div>
-        <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin-top: 0.75rem;">Accuracy per game session for this chapter</p>
-    </div>
-</div>
+
 {% endblock %}
 
 {% block extra_scripts %}
@@ -356,6 +325,37 @@
     const dates      = JSON.parse('{{ dates_json|safe }}');
     const accuracies = JSON.parse('{{ accuracies_json|safe }}');
     const chHistory  = JSON.parse('{{ chapter_history_json|safe }}');
+    const subHistory = JSON.parse('{{ subject_history_json|safe }}');
+    const csrfToken  = document.getElementById('csrf_token') ? document.getElementById('csrf_token').value : '';
+    
+    function toggleSubject(safeId) {
+        const el = document.getElementById('chapters_' + safeId);
+        if (el.style.display === 'none') {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    }
+    
+    function deleteSubject(subjectName) {
+        if (confirm(`Are you sure you want to delete the subject "${subjectName}" and ALL its chapters?\nThis will permanently remove all associated games and scores.`)) {
+            fetch('/quiz/api/delete-subject/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ subject: subjectName })
+            }).then(() => window.location.reload());
+        }
+    }
+
+    function deleteChapter(subjectName, chapterTitle) {
+        if (confirm(`Are you sure you want to delete the chapter "${chapterTitle}"?\nThis will permanently remove all games and scores for this chapter.`)) {
+            fetch('/quiz/api/delete-chapter/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                body: JSON.stringify({ subject: subjectName, title: chapterTitle })
+            }).then(() => window.location.reload());
+        }
+    }
 
     // ── Overall progress line chart ───────────────────────────────
     new Chart(document.getElementById('accuracyChart').getContext('2d'), {
@@ -394,68 +394,68 @@
         }
     });
 
-    // ── Chapter modal ─────────────────────────────────────────────
-    let modalChartInstance = null;
+    // ── Inline Progress Charts ────────────────────────────────────
+    const chartInstances = {};
 
-    function openChapterModal(pdfId) {
-        const data = chHistory[String(pdfId)];
-        if (!data) return;
-        document.getElementById('chapter-modal-title').textContent = '📚 ' + data.title;
+    function toggleInlineChart(event, type, id) {
+        if (event) event.stopPropagation(); // Prevent subject accordion toggle
+        const containerId = `chart_container_${type}_${id}`;
+        const canvasId = `chart_canvas_${type}_${id}`;
+        const container = document.getElementById(containerId);
+        
+        if (container.style.display === 'block') {
+            container.style.display = 'none';
+            return;
+        }
+        
+        container.style.display = 'block';
+        
+        if (!chartInstances[canvasId]) {
+            const data = (type === 'subject') ? subHistory[String(id)] : chHistory[String(id)];
+            if (!data) return;
+            
+            const last = data.accuracies[data.accuracies.length - 1] ?? 0;
+            const color = last >= 80 ? '#10b981' : last >= 50 ? '#fbbf24' : '#ef4444';
 
-        if (modalChartInstance) { modalChartInstance.destroy(); modalChartInstance = null; }
-        document.getElementById('modal-chart-wrap').innerHTML = '<canvas id="chapterModalChart"></canvas>';
-
-        const last = data.accuracies[data.accuracies.length - 1] ?? 0;
-        const color = last >= 80 ? '#10b981' : last >= 50 ? '#fbbf24' : '#ef4444';
-
-        modalChartInstance = new Chart(
-            document.getElementById('chapterModalChart').getContext('2d'), {
-            type: 'line',
-            data: {
-                labels: data.labels,
-                datasets: [{
-                    data: data.accuracies,
-                    borderColor: color,
-                    backgroundColor: color + '1a',
-                    borderWidth: 3, tension: 0.4, fill: true,
-                    pointBackgroundColor: color,
-                    pointBorderColor: '#0b1a13',
-                    pointRadius: 6, pointHoverRadius: 9
-                }]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: {
-                    y: { beginAtZero: true, max: 100,
-                         grid: { color: 'rgba(255,255,255,0.05)' },
-                         ticks: { color: '#94a3b8', callback: v => v + '%' } },
-                    x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+            chartInstances[canvasId] = new Chart(
+                document.getElementById(canvasId).getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.accuracies,
+                        borderColor: color,
+                        backgroundColor: color + '1a',
+                        borderWidth: 3, tension: 0.4, fill: true,
+                        pointBackgroundColor: color,
+                        pointBorderColor: '#0b1a13',
+                        pointRadius: 5, pointHoverRadius: 8
+                    }]
                 },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#12291d', titleColor: color,
-                        bodyColor: '#f8fafc', borderColor: color + '55',
-                        borderWidth: 1, padding: 12, displayColors: false,
-                        callbacks: {
-                            title: i => 'Session ' + i[0].label,
-                            label: c => `Accuracy: ${c.parsed.y}%`
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100,
+                             grid: { color: 'rgba(255,255,255,0.05)' },
+                             ticks: { color: '#94a3b8', callback: v => v + '%' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#12291d', titleColor: color,
+                            bodyColor: '#f8fafc', borderColor: color + '55',
+                            borderWidth: 1, padding: 12, displayColors: false,
+                            callbacks: {
+                                title: i => 'Session ' + i[0].label,
+                                label: c => `Accuracy: ${c.parsed.y}%`
+                            }
                         }
                     }
                 }
-            }
-        });
-
-        document.getElementById('chapter-modal-overlay').classList.add('open');
-        document.body.style.overflow = 'hidden';
+            });
+        }
     }
-
-    function closeChapterModal() {
-        document.getElementById('chapter-modal-overlay').classList.remove('open');
-        document.body.style.overflow = '';
-    }
-
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeChapterModal(); });
 </script>
 {% endif %}
 {% endblock %}

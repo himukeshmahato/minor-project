@@ -109,15 +109,26 @@ def dashboard(request):
     overall_avg = all_attempts.aggregate(Avg('accuracy'))['accuracy__avg'] or 0
     total_days_active = all_attempts.dates('started_at', 'day').count()
 
+    latest_2 = GameAttempt.objects.filter(user=request.user).order_by('-started_at')[:2]
+    trend_str = "0%"
+    if len(latest_2) == 2:
+        diff = latest_2[0].accuracy - latest_2[1].accuracy
+        trend_str = f"{'+' if diff > 0 else ''}{round(diff, 1)}%"
+
     advisories = []
     chapter_labels = []
     chapter_accuracies = []
     chapter_colors = []
 
     attempted_pdfs = PDFDocument.objects.filter(gameattempt__user=request.user).distinct()
+    
+    grouped_subjects = {}
+    chapter_history = {}
+    subject_history = {}
+    flat_advisories = []
 
     for idx, pdf in enumerate(attempted_pdfs):
-        pdf_attempts = GameAttempt.objects.filter(user=request.user, pdf=pdf)
+        pdf_attempts = GameAttempt.objects.filter(user=request.user, pdf=pdf).order_by('started_at')
         pdf_avg = pdf_attempts.aggregate(Avg('accuracy'))['accuracy__avg'] or 0
         pdf_avg = round(pdf_avg, 1)
         chapter_label = f"{pdf.subject} > {pdf.title[:25]}{'…' if len(pdf.title) > 25 else ''}"
@@ -132,34 +143,67 @@ def dashboard(request):
             advice = "Needs improvement. Revise this chapter neatly from the PDF before replaying."
             color = "#ef4444"  # Red
 
-        advisories.append({
+        chapter_data = {
             'chapter_name': f"{pdf.subject} > {pdf.title}",
+            'title': pdf.title,
             'accuracy': pdf_avg,
             'advice': advice,
             'color': color,
             'pdf_id': pdf.id
-        })
+        }
+        flat_advisories.append(chapter_data)
+        
+        subj = pdf.subject
+        if subj not in grouped_subjects:
+            # Create a safe string for dictionary keys in JS
+            import re
+            safe_subj = re.sub(r'[^a-zA-Z0-9_]', '_', subj)
+            grouped_subjects[subj] = {
+                'subject_name': subj,
+                'safe_id': safe_subj,
+                'chapters': [],
+                'total_acc': 0,
+                'count': 0,
+                'avg_accuracy': 0,
+                'color': '#fbbf24'
+            }
+            
+        grouped_subjects[subj]['chapters'].append(chapter_data)
+        grouped_subjects[subj]['total_acc'] += pdf_avg
+        grouped_subjects[subj]['count'] += 1
 
         chapter_labels.append(chapter_label)
         chapter_accuracies.append(pdf_avg)
         chapter_colors.append(color)
-
-    latest_2 = GameAttempt.objects.filter(user=request.user).order_by('-started_at')[:2]
-    trend_str = "0%"
-    if len(latest_2) == 2:
-        diff = latest_2[0].accuracy - latest_2[1].accuracy
-        trend_str = f"{'+' if diff > 0 else ''}{round(diff, 1)}%"
-
-    # ── Per-chapter modal history ─────────────────────────────────
-    chapter_history = {}
-    for pdf in attempted_pdfs:
-        pdf_attempts_qs = GameAttempt.objects.filter(
-            user=request.user, pdf=pdf
-        ).order_by('started_at')
-        labels   = [f'#{i+1}' for i, _ in enumerate(pdf_attempts_qs)]
-        acc_list = [round(a.accuracy, 1) for a in pdf_attempts_qs]
+        
+        # Chapter history
+        labels   = [f'#{i+1}' for i, _ in enumerate(pdf_attempts)]
+        acc_list = [round(a.accuracy, 1) for a in pdf_attempts]
         chapter_history[str(pdf.id)] = {
             'title':      f"{pdf.subject} > {pdf.title}",
+            'labels':     labels,
+            'accuracies': acc_list,
+        }
+
+    # Finalize Subject averages and histories
+    grouped_subjects_list = []
+    for subj, g_data in grouped_subjects.items():
+        g_data['avg_accuracy'] = round(g_data['total_acc'] / g_data['count'], 1) if g_data['count'] > 0 else 0
+        if g_data['avg_accuracy'] >= 80:
+            g_data['color'] = "#10b981"
+        elif g_data['avg_accuracy'] >= 50:
+            g_data['color'] = "#fbbf24"
+        else:
+            g_data['color'] = "#ef4444"
+        
+        grouped_subjects_list.append(g_data)
+        
+        # Subject chronological history
+        subj_attempts = GameAttempt.objects.filter(user=request.user, pdf__subject=subj).order_by('started_at')
+        labels   = [f'#{i+1}' for i, _ in enumerate(subj_attempts)]
+        acc_list = [round(a.accuracy, 1) for a in subj_attempts]
+        subject_history[g_data['safe_id']] = {
+            'title':      f"Subject: {subj}",
             'labels':     labels,
             'accuracies': acc_list,
         }
@@ -233,8 +277,8 @@ def dashboard(request):
         )
 
     # Weakest & strongest chapters
-    weakest  = min(advisories, key=lambda x: x['accuracy'], default=None)
-    strongest = max(advisories, key=lambda x: x['accuracy'], default=None)
+    weakest  = min(flat_advisories, key=lambda x: x['accuracy'], default=None)
+    strongest = max(flat_advisories, key=lambda x: x['accuracy'], default=None)
 
     # Build targeted action cards
     action_cards = []
@@ -309,7 +353,7 @@ def dashboard(request):
         })
 
     # Card 5: Encourage uploading if only 1 chapter
-    if len(advisories) == 1:
+    if len(flat_advisories) == 1:
         action_cards.append({
             'icon':    '📄',
             'color':   '#a78bfa',
@@ -342,10 +386,11 @@ def dashboard(request):
         'chapter_accuracies_json': json.dumps(chapter_accuracies),
         'chapter_colors_json':   json.dumps(chapter_colors),
         'chapter_history_json':  json.dumps(chapter_history),
+        'subject_history_json':  json.dumps(subject_history),
         'overall_avg':           round(overall_avg, 1),
         'total_days_active':     total_days_active,
         'trend':                 trend_str,
-        'advisories':            advisories,
+        'grouped_subjects':      grouped_subjects_list,
         'smart_advisory':        smart_advisory,
         'has_data':              all_attempts.exists(),
     }
