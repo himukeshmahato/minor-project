@@ -125,12 +125,31 @@ def upload_pdf(request):
                 request.session['ai_message'] = ai_message
 
             # Redirect immediately if at least some questions are likely being created
-            return redirect('quiz:play', pdf_id=pdf_doc.id)
+            return redirect('game:play', pdf_id=pdf_doc.id)
     else:
         form = PDFDocumentForm()
     
+    # Fetch unique subjects and chapters for the user to populate the dropdowns
+    existing_subjects = []
+    existing_chapters = {}
+    if request.user.is_authenticated:
+        user_pdfs = PDFDocument.objects.filter(user=request.user)
+        for pdf in user_pdfs:
+            if pdf.subject not in existing_subjects:
+                existing_subjects.append(pdf.subject)
+                existing_chapters[pdf.subject] = []
+            if pdf.title not in existing_chapters[pdf.subject]:
+                existing_chapters[pdf.subject].append(pdf.title)
+                
+    import json
+    
     available_models = get_available_models()
-    return render(request, 'quiz/upload.html', {'form': form, 'available_models': available_models})
+    return render(request, 'quiz/upload.html', {
+        'form': form, 
+        'available_models': available_models,
+        'existing_subjects': existing_subjects,
+        'existing_chapters_json': json.dumps(existing_chapters)
+    })
 
 
 def register_user(request):

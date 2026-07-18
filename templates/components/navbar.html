@@ -11,6 +11,7 @@
                             <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: none; letter-spacing: normal;">Ready to play!</span>
                         </div>
                         <a href="/">🏠 Home</a>
+                        <a href="{% url 'game:dashboard' %}">📊 Dashboard</a>
                         <a href="{% url 'quiz:upload' %}">⬆️ Upload PDF</a>
                         <div class="dropdown-speed-container game-only" style="display: none;">
                             <label>Speed: <span id="nav-speed-val" style="color: var(--accent-color);">1.00x</span></label>
@@ -18,7 +19,7 @@
                         </div>
                         <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
                         <a href="#" class="install-app-btn" style="display: none; color: #10b981;">📲 Install App</a>
-                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;">⏹️ Exit Game</a>
+                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;" onclick="event.preventDefault(); localStorage.setItem('qf_fullscreen','false'); var f=document.fullscreenElement?document.exitFullscreen():Promise.resolve(); f.catch(()=>{}).finally(()=>{window.location.href=this.href;});">⏹️ Exit Game</a>
                         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0;">
                         <a href="{% url 'quiz:logout' %}" style="color: #ef4444;">🚪 Logout</a>
                     </div>
@@ -43,7 +44,7 @@
                         </div>
                         <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
                         <a href="#" class="install-app-btn" style="display: none; color: #10b981;">📲 Install App</a>
-                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;">⏹️ Exit Game</a>
+                        <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;" onclick="event.preventDefault(); localStorage.setItem('qf_fullscreen','false'); var f=document.fullscreenElement?document.exitFullscreen():Promise.resolve(); f.catch(()=>{}).finally(()=>{window.location.href=this.href;});">⏹️ Exit Game</a>
                     </div>
                 </div>
             {% endif %}
@@ -85,7 +86,10 @@
             // Listen to native fullscreen changes to keep localStorage flag in sync
             document.addEventListener('fullscreenchange', () => {
                 if (document.fullscreenElement) {
-                    localStorage.setItem('qf_fullscreen', 'true');
+                    // Only persist fullscreen preference on the game play page
+                    if (document.body.classList.contains('distraction-free')) {
+                        localStorage.setItem('qf_fullscreen', 'true');
+                    }
                 } else {
                     localStorage.setItem('qf_fullscreen', 'false');
                 }

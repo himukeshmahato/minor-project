@@ -34,6 +34,7 @@ export function handleCollision(selectedKey, scene) {
     }
     
     GameState.attemptLog.push({
+        question_id: qData.id,
         question: qData.question,
         selected: normalizedSelected,
         correct: normalizedCorrect,
@@ -57,6 +58,7 @@ export function handleMissedBlocks(scene) {
         showFeedback(scene, "Missed! Correct was " + GameState.questions[GameState.currentIndex].correct_answer, 0xff0000);
         
         GameState.attemptLog.push({
+            question_id: GameState.questions[GameState.currentIndex].id,
             question: GameState.questions[GameState.currentIndex].question,
             selected: 'None',
             correct: GameState.questions[GameState.currentIndex].correct_answer,

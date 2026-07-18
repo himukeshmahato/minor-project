@@ -1,39 +1,61 @@
+// pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
+// pyrefly: ignore [missing-import]
 import { togglePause } from './GameController.js';
 
-export function setupUI(scene) {
-    // Add Grid Lines
-    let gridGraphics = scene.add.graphics({ lineStyle: { width: 1, color: 0x1f422e, alpha: 0.5 } });
-    for(let i=0; i<900; i+=50) gridGraphics.strokeLineShape(new Phaser.Geom.Line(i, 0, i, 850));
-    for(let j=0; j<850; j+=50) gridGraphics.strokeLineShape(new Phaser.Geom.Line(0, j, 900, j));
+// Canvas logical dimensions (must match main.js)
+const CW = 800;   // canvas width
+const CH = 1200;  // canvas height
 
-    // Top UI Panels - Multi-layered for premium feel and no overlap
-    scene.add.rectangle(400, 40, 800, 80, 0x0b1a13).setOrigin(0.5).setAlpha(0.9); // Main top bar
-    scene.add.rectangle(400, 140, 780, 120, 0x12291d).setOrigin(0.5).setAlpha(0.85); // Question panel
-    
-    scene.scoreText = scene.add.text(20, 20, 'SCORE: 0', { fontSize: '22px', fill: '#10b981', fontFamily: 'Outfit', fontWeight: '800' });
-    scene.livesText = scene.add.text(680, 20, 'LIVES: ' + GameState.lives, { fontSize: '22px', fill: '#fbbf24', fontFamily: 'Outfit', fontWeight: '800' }).setOrigin(1, 0);
-    
-    scene.questionText = scene.add.text(400, 140, 'Loading mission...', { 
-        fontSize: '22px', 
-        fill: '#f8fafc', 
+// Bottom control bar Y position — well within canvas, above the fold
+const CTRL_Y = CH - 80;   // 1120px — 80px from bottom
+const CTRL_R = 55;         // button radius (larger tap target for mobile)
+
+export function setupUI(scene) {
+    // ── Background grid ────────────────────────────────────────────
+    const grid = scene.add.graphics({ lineStyle: { width: 1, color: 0x1f422e, alpha: 0.4 } });
+    for (let x = 0; x < CW; x += 60) grid.strokeLineShape(new Phaser.Geom.Line(x, 0, x, CH));
+    for (let y = 0; y < CH; y += 60) grid.strokeLineShape(new Phaser.Geom.Line(0, y, CW, y));
+
+    // ── Top HUD bar ────────────────────────────────────────────────
+    scene.add.rectangle(CW / 2, 40, CW, 80, 0x0b1a13).setOrigin(0.5).setAlpha(0.95);
+
+    // Score & Lives — left and right of top bar
+    scene.scoreText = scene.add.text(18, 18, 'SCORE: 0', {
+        fontSize: '24px', fill: '#10b981', fontFamily: 'Outfit', fontWeight: '800'
+    });
+    scene.livesText = scene.add.text(CW - 18, 18, 'LIVES: ' + GameState.lives, {
+        fontSize: '24px', fill: '#fbbf24', fontFamily: 'Outfit', fontWeight: '800'
+    }).setOrigin(1, 0);
+
+    // ── Question panel ─────────────────────────────────────────────
+    scene.add.rectangle(CW / 2, 155, CW - 20, 150, 0x12291d).setOrigin(0.5).setAlpha(0.9);
+    scene.add.rectangle(CW / 2, 155, CW - 20, 150, 0x000000, 0).setOrigin(0.5)
+        .setStrokeStyle(1, 0x1f422e);
+
+    scene.questionText = scene.add.text(CW / 2, 155, 'Loading mission...', {
+        fontSize: '22px',
+        fill: '#f8fafc',
         fontFamily: 'Outfit',
         align: 'center',
-        wordWrap: { width: 740 }
+        wordWrap: { width: CW - 60 }
     }).setOrigin(0.5);
 
-    scene.feedbackText = scene.add.text(400, 500, '', {
-        fontSize: '38px',
+    // ── Feedback text (center-ish, above player zone) ───────────────
+    scene.feedbackText = scene.add.text(CW / 2, 780, '', {
+        fontSize: '34px',
         fill: '#fff',
         fontFamily: 'Outfit',
         fontWeight: '900',
         stroke: '#000',
-        strokeThickness: 8
+        strokeThickness: 7,
+        wordWrap: { width: CW - 40 },
+        align: 'center'
     }).setOrigin(0.5).setAlpha(0);
 
-    // Pause overlay text (hidden by default)
-    scene.pauseOverlay = scene.add.text(400, 600, 'PAUSED', {
-        fontSize: '64px',
+    // ── Pause overlay ──────────────────────────────────────────────
+    scene.pauseOverlay = scene.add.text(CW / 2, CH / 2, 'PAUSED', {
+        fontSize: '72px',
         fill: '#fbbf24',
         fontFamily: 'Outfit',
         fontWeight: '900',
@@ -41,25 +63,52 @@ export function setupUI(scene) {
         strokeThickness: 10
     }).setOrigin(0.5).setAlpha(0).setDepth(100);
 
-    // --- In-Game Navigation Controls ---
-    let leftBtnBg = scene.add.circle(70, 1130, 45, 0x10b981, 0.3).setStrokeStyle(3, 0x10b981).setInteractive({ useHandCursor: true });
-    scene.add.text(70, 1130, '⬅️', { fontSize: '38px' }).setOrigin(0.5);
+    // ── Bottom control bar background ──────────────────────────────
+    scene.add.rectangle(CW / 2, CTRL_Y, CW, 130, 0x0b1a13, 0.85).setOrigin(0.5);
+    scene.add.rectangle(CW / 2, CTRL_Y - 65, CW, 2, 0x1f422e, 0.6).setOrigin(0.5);
 
-    let rightBtnBg = scene.add.circle(730, 1130, 45, 0x10b981, 0.3).setStrokeStyle(3, 0x10b981).setInteractive({ useHandCursor: true });
-    scene.add.text(730, 1130, '➡️', { fontSize: '38px' }).setOrigin(0.5);
+    // ── LEFT button ────────────────────────────────────────────────
+    const leftBg = scene.add.circle(80, CTRL_Y, CTRL_R, 0x10b981, 0.25)
+        .setStrokeStyle(3, 0x10b981)
+        .setInteractive({ useHandCursor: true });
+    scene.add.text(80, CTRL_Y, '◀', {
+        fontSize: '36px', fill: '#10b981', fontFamily: 'Outfit', fontWeight: '900'
+    }).setOrigin(0.5);
 
-    let pauseBtnBg = scene.add.circle(400, 1130, 45, 0x10b981, 0.3).setStrokeStyle(3, 0x10b981).setInteractive({ useHandCursor: true });
-    window.gamePauseIcon = scene.add.text(400, 1130, '⏸️', { fontSize: '38px' }).setOrigin(0.5);
+    // ── PAUSE button (center) ──────────────────────────────────────
+    const pauseBg = scene.add.circle(CW / 2, CTRL_Y, CTRL_R, 0xfbbf24, 0.2)
+        .setStrokeStyle(3, 0xfbbf24)
+        .setInteractive({ useHandCursor: true });
+    window.gamePauseIcon = scene.add.text(CW / 2, CTRL_Y, '⏸', {
+        fontSize: '34px', fill: '#fbbf24', fontFamily: 'Outfit', fontWeight: '900'
+    }).setOrigin(0.5);
 
-    leftBtnBg.on('pointerdown', () => { GameState.isLeftPressed = true; });
-    leftBtnBg.on('pointerup', () => { GameState.isLeftPressed = false; });
-    leftBtnBg.on('pointerout', () => { GameState.isLeftPressed = false; });
+    // ── RIGHT button ───────────────────────────────────────────────
+    const rightBg = scene.add.circle(CW - 80, CTRL_Y, CTRL_R, 0x10b981, 0.25)
+        .setStrokeStyle(3, 0x10b981)
+        .setInteractive({ useHandCursor: true });
+    scene.add.text(CW - 80, CTRL_Y, '▶', {
+        fontSize: '36px', fill: '#10b981', fontFamily: 'Outfit', fontWeight: '900'
+    }).setOrigin(0.5);
 
-    rightBtnBg.on('pointerdown', () => { GameState.isRightPressed = true; });
-    rightBtnBg.on('pointerup', () => { GameState.isRightPressed = false; });
-    rightBtnBg.on('pointerout', () => { GameState.isRightPressed = false; });
+    // ── Pointer events ─────────────────────────────────────────────
+    leftBg.on('pointerdown', () => { GameState.isLeftPressed = true; });
+    leftBg.on('pointerup', () => { GameState.isLeftPressed = false; });
+    leftBg.on('pointerout', () => { GameState.isLeftPressed = false; });
+    leftBg.on('pointercancel', () => { GameState.isLeftPressed = false; });
 
-    pauseBtnBg.on('pointerdown', () => { if (!GameState.gameOver) togglePause(scene); });
+    rightBg.on('pointerdown', () => { GameState.isRightPressed = true; });
+    rightBg.on('pointerup', () => { GameState.isRightPressed = false; });
+    rightBg.on('pointerout', () => { GameState.isRightPressed = false; });
+    rightBg.on('pointercancel', () => { GameState.isRightPressed = false; });
+
+    pauseBg.on('pointerdown', () => { if (!GameState.gameOver) togglePause(scene); });
+
+    // Close nav dropdown when touching game canvas
+    scene.input.on('pointerdown', () => {
+        const dd = document.getElementById('profileDropdown');
+        if (dd) dd.classList.remove('show');
+    });
 }
 
 export function showFeedback(scene, msg, color) {
@@ -68,7 +117,7 @@ export function showFeedback(scene, msg, color) {
     scene.tweens.add({
         targets: scene.feedbackText,
         alpha: 1,
-        duration: 300,
+        duration: 280,
         yoyo: true,
         hold: 1400
     });

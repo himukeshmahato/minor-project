@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - QuizFall{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .trend-positive { color: #10b981; }
+    .trend-neutral  { color: #fbbf24; }
+    .trend-negative { color: #ef4444; }
+
+    .stats-summary-item {
+        flex: 1 1 120px;
+        padding: 0.5rem;
+        border-right: 1px solid rgba(255,255,255,0.05);
+    }
+    .stats-summary-item:last-child { border-right: none; }
+
+    .advisory-scroll {
+        max-height: 520px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color) transparent;
+    }
+
+    /* Chart icon button */
+    .chart-icon-btn {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--border-color);
+        color: #94a3b8;
+        border-radius: 8px;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .chart-icon-btn:hover {
+        background: rgba(251,191,36,0.15);
+        color: #fbbf24;
+        border-color: #fbbf24;
+    }
+
+    /* Smart Advisory section */
+    .smart-advisory-section {
+        margin-top: 2.5rem;
+    }
+    .smart-advisory-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1.8rem 2rem;
+        border-radius: 16px;
+        margin-bottom: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .smart-advisory-header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--adv-color, #10b981);
+        opacity: 0.07;
+        border-radius: 16px;
+    }
+    .smart-advisory-header {
+        border: 1px solid var(--adv-color, #10b981);
+    }
+    .adv-grade-badge {
+        font-size: 2.8rem;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+    .adv-grade-text {
+        font-size: 1.4rem;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+    }
+    .adv-grade-msg {
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        margin-top: 0.3rem;
+        line-height: 1.5;
+    }
+    .adv-mini-stats {
+        margin-left: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.4rem;
+        flex-shrink: 0;
+    }
+    .adv-mini-stat {
+        font-size: 0.78rem;
+        color: #94a3b8;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 8px;
+        padding: 0.25rem 0.7rem;
+        white-space: nowrap;
+    }
+
+    /* Action cards */
+    .action-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1rem;
+    }
+    .action-card {
+        background: var(--surface-color);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 1.3rem 1.4rem;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .action-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .action-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--ac-color, #94a3b8);
+        border-radius: 14px 0 0 14px;
+    }
+    .action-card-icon {
+        font-size: 1.6rem;
+        line-height: 1;
+    }
+    .action-card-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #f8fafc;
+        line-height: 1.3;
+    }
+    .action-card-msg {
+        font-size: 0.83rem;
+        color: #94a3b8;
+        line-height: 1.55;
+        flex: 1;
+    }
+    .action-card-cta {
+        display: inline-block;
+        margin-top: 0.5rem;
+        padding: 0.4rem 0.9rem;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: opacity 0.2s;
+        border: 1px solid;
+        width: fit-content;
+    }
+    .action-card-cta:hover { opacity: 0.8; }
+
+    /* Modal */
+    #chapter-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(11,26,19,0.88);
+        backdrop-filter: blur(14px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9000;
+        padding: 1.5rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+    #chapter-modal-overlay.open {
+        opacity: 1;
+        pointer-events: all;
+    }
+    #chapter-modal-box {
+        background: var(--surface-color);
+        border: 2px solid var(--border-color);
+        border-radius: 20px;
+        padding: 2rem;
+        width: 100%;
+        max-width: 600px;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.9);
+        transform: translateY(20px);
+        transition: transform 0.25s ease;
+        position: relative;
+    }
+    #chapter-modal-overlay.open #chapter-modal-box { transform: translateY(0); }
+    #chapter-modal-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #fbbf24;
+        margin: 0 0 1.5rem;
+        line-height: 1.4;
+        padding-right: 2.5rem;
+    }
+    .modal-close-btn {
+        position: absolute;
+        top: 1.2rem; right: 1.2rem;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid var(--border-color);
+        color: #94a3b8;
+        border-radius: 50%;
+        width: 34px; height: 34px;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer;
+        font-size: 1.1rem;
+        transition: background 0.2s, color 0.2s;
+    }
+    .modal-close-btn:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
+    #modal-chart-wrap { position: relative; height: 280px; width: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container fade-in">
+    <header class="dashboard-header">
+        <h2><span style="color: var(--accent-color);">Progress</span> Dashboard</h2>
+        <p style="color: var(--text-muted);">Track your learning efficiency and chapter revisions.</p>
+    </header>
+
+    {% if not has_data %}
+        <div class="card" style="text-align: center; margin-top: 3rem; padding: 4rem 2rem;">
+            <h3 style="color: var(--text-muted);">No activity recorded yet</h3>
+            <p>Go play some games to receive your personalized advisory!</p>
+            <a href="{% url 'quiz:upload' %}" class="btn btn-primary" style="margin-top: 1.5rem;">Play Now</a>
+        </div>
+    {% else %}
+
+    <!-- ══ Main 2-column grid ══════════════════════════════════════ -->
+    <div class="dashboard-grid">
+
+        <!-- Left: Stats + Progress chart -->
+        <div class="stat-card">
+            <h3>Active Record</h3>
+            <div class="stats-summary" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; justify-content: space-between;">
+                <div class="stats-summary-item">
+                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Overall Accuracy</h4>
+                    <span class="stat-value" style="color: #10b981; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ overall_avg }}%</span>
+                </div>
+                <div class="stats-summary-item">
+                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Active Days</h4>
+                    <span class="stat-value" style="color: #fbbf24; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ total_days_active }}</span>
+                </div>
+                <div class="stats-summary-item">
+                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Trend</h4>
+                    <span class="stat-value {% if trend|slice:':1' == '+' %}trend-positive{% elif trend == '0%' %}trend-neutral{% else %}trend-negative{% endif %}" style="font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ trend }}</span>
+                </div>
+            </div>
+
+            <h4 style="margin-bottom: 1.2rem; color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;">📈 Progress Over Time</h4>
+            <div style="width: 100%; position: relative; height: 300px;">
+                <canvas id="accuracyChart"></canvas>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin-top: 0.75rem;">Last 10 game sessions</p>
+        </div>
+
+        <!-- Right: Chapter Advisory -->
+        <div class="stat-card">
+            <h3>Chapter Revision Advisory</h3>
+            <div class="advisory-container advisory-scroll">
+                {% for advice in advisories %}
+                <div class="advice-card" style="border-left: 4px solid {{ advice.color }}; position: relative;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px; margin-bottom: 0.8rem;">
+                        <h4 style="margin: 0; color: #f8fafc; font-size: 1rem; line-height: 1.4; flex: 1;">{{ advice.chapter_name }}</h4>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                            <span style="background: {{ advice.color }}; color: #000; padding: 0.3rem 0.6rem; border-radius: 20px; font-weight: bold; font-size: 0.82rem;">{{ advice.accuracy }}%</span>
+                            <button class="chart-icon-btn" title="View chapter progress chart" onclick="openChapterModal('{{ advice.pdf_id }}')">📊</button>
+                        </div>
+                    </div>
+                    <p style="margin: 0 0 1rem; font-size: 0.9rem;">{{ advice.advice }}</p>
+                    <a href="{% url 'game:play' advice.pdf_id %}" class="btn btn-outline" style="padding: 0.45rem 0.9rem; font-size: 0.82rem; color: {{ advice.color }}; border-color: {{ advice.color }};">Review Area</a>
+                </div>
+                {% empty %}
+                <p style="color: var(--text-muted);">Play more topics to receive tailored advice.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══ Smart Advisory Section ════════════════════════════════ -->
+    <div class="smart-advisory-section">
+        <h3 style="margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.6rem;">
+            🧠 Smart Advisory
+            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 0.2rem 0.7rem;">Personalised</span>
+        </h3>
+
+        <!-- Health summary banner -->
+        <div class="smart-advisory-header" style="--adv-color: {{ smart_advisory.color }};">
+            <div class="adv-grade-badge">{{ smart_advisory.icon }}</div>
+            <div>
+                <div class="adv-grade-text" style="color: {{ smart_advisory.color }};">
+                    {{ smart_advisory.grade }}
+                </div>
+                <div class="adv-grade-msg">{{ smart_advisory.message }}</div>
+            </div>
+            <div class="adv-mini-stats">
+                <span class="adv-mini-stat">🎯 {{ smart_advisory.total_correct }} / {{ smart_advisory.total_qs }} correct</span>
+                <span class="adv-mini-stat" style="color: {{ smart_advisory.velocity_color }};">{{ smart_advisory.velocity }}</span>
+                {% if smart_advisory.streak > 0 %}
+                <span class="adv-mini-stat" style="color: #fb923c;">🔥 {{ smart_advisory.streak }}-day streak</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Action cards -->
+        <div class="action-cards-grid">
+            {% for card in smart_advisory.action_cards %}
+            <div class="action-card" style="--ac-color: {{ card.color }};">
+                <div class="action-card-icon">{{ card.icon }}</div>
+                <div class="action-card-title" style="color: {{ card.color }};">{{ card.title }}</div>
+                <div class="action-card-msg">{{ card.message }}</div>
+                {% if card.link %}
+                <a href="{{ card.link }}" class="action-card-cta" style="color: {{ card.color }}; border-color: {{ card.color }};">
+                    {{ card.cta }} →
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% endif %}
+</div>
+
+<!-- ── Chapter modal ─────────────────────────────────────────── -->
+<div id="chapter-modal-overlay" onclick="if(event.target===this) closeChapterModal()">
+    <div id="chapter-modal-box">
+        <button class="modal-close-btn" onclick="closeChapterModal()">✕</button>
+        <p id="chapter-modal-title">Chapter Progress</p>
+        <div id="modal-chart-wrap">
+            <canvas id="chapterModalChart"></canvas>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin-top: 0.75rem;">Accuracy per game session for this chapter</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if has_data %}
+<script>
+    const dates      = JSON.parse('{{ dates_json|safe }}');
+    const accuracies = JSON.parse('{{ accuracies_json|safe }}');
+    const chHistory  = JSON.parse('{{ chapter_history_json|safe }}');
+
+    // ── Overall progress line chart ───────────────────────────────
+    new Chart(document.getElementById('accuracyChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'Accuracy %',
+                data: accuracies,
+                borderColor: '#fbbf24',
+                backgroundColor: 'rgba(251,191,36,0.1)',
+                borderWidth: 3, tension: 0.4, fill: true,
+                pointBackgroundColor: '#10b981',
+                pointBorderColor: '#0b1a13',
+                pointRadius: 6, pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 100,
+                     grid: { color: 'rgba(255,255,255,0.05)' },
+                     ticks: { color: '#94a3b8', padding: 10 } },
+                x: { grid: { display: false },
+                     ticks: { color: '#94a3b8', padding: 10 } }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#12291d', titleColor: '#fbbf24',
+                    bodyColor: '#f8fafc', borderColor: '#1f422e',
+                    borderWidth: 1, padding: 12, displayColors: false,
+                    callbacks: { label: c => `Accuracy: ${c.parsed.y}%` }
+                }
+            }
+        }
+    });
+
+    // ── Chapter modal ─────────────────────────────────────────────
+    let modalChartInstance = null;
+
+    function openChapterModal(pdfId) {
+        const data = chHistory[String(pdfId)];
+        if (!data) return;
+        document.getElementById('chapter-modal-title').textContent = '📚 ' + data.title;
+
+        if (modalChartInstance) { modalChartInstance.destroy(); modalChartInstance = null; }
+        document.getElementById('modal-chart-wrap').innerHTML = '<canvas id="chapterModalChart"></canvas>';
+
+        const last = data.accuracies[data.accuracies.length - 1] ?? 0;
+        const color = last >= 80 ? '#10b981' : last >= 50 ? '#fbbf24' : '#ef4444';
+
+        modalChartInstance = new Chart(
+            document.getElementById('chapterModalChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.accuracies,
+                    borderColor: color,
+                    backgroundColor: color + '1a',
+                    borderWidth: 3, tension: 0.4, fill: true,
+                    pointBackgroundColor: color,
+                    pointBorderColor: '#0b1a13',
+                    pointRadius: 6, pointHoverRadius: 9
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, max: 100,
+                         grid: { color: 'rgba(255,255,255,0.05)' },
+                         ticks: { color: '#94a3b8', callback: v => v + '%' } },
+                    x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#12291d', titleColor: color,
+                        bodyColor: '#f8fafc', borderColor: color + '55',
+                        borderWidth: 1, padding: 12, displayColors: false,
+                        callbacks: {
+                            title: i => 'Session ' + i[0].label,
+                            label: c => `Accuracy: ${c.parsed.y}%`
+                        }
+                    }
+                }
+            }
+        });
+
+        document.getElementById('chapter-modal-overlay').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeChapterModal() {
+        document.getElementById('chapter-modal-overlay').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeChapterModal(); });
+</script>
+{% endif %}
+{% endblock %}

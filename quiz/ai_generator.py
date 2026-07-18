@@ -59,6 +59,7 @@ RULES:
 - Each question must have exactly 4 options labeled A, B, C, D.
 - Exactly one option must be correct.
 - Questions must be clear, educational, and directly based on the text.
+- Provide a brief explanation (1-2 sentences) for why the correct answer is right.
 - Return ONLY a valid JSON array, no extra text or markdown.
 
 FORMAT (return as a JSON array):
@@ -66,7 +67,8 @@ FORMAT (return as a JSON array):
   {{
     "question": "Question text here?",
     "options": {{"A": "...", "B": "...", "C": "...", "D": "..."}},
-    "answer": "A"
+    "answer": "A",
+    "explanation": "Brief explanation of why A is correct."
   }}
 ]
 

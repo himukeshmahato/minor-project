@@ -9,13 +9,14 @@ export const GameState = {
     attemptLog: [],
     gameSpeedMultiplier: 1,
     isTransitioning: false,
-    
+    totalQuestions: 0,
+
     // Scene references and input state
     fallingOptions: [],
     optionKeys: ['A', 'B', 'C', 'D'],
     isLeftPressed: false,
     isRightPressed: false,
-    
+
     // Reset state when game restarts
     reset() {
         this.score = 0;
@@ -27,5 +28,7 @@ export const GameState = {
         this.fallingOptions = [];
         this.isLeftPressed = false;
         this.isRightPressed = false;
+        this.totalQuestions = 0;
     }
 };
+

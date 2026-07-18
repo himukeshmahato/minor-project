@@ -14,45 +14,83 @@ export function togglePause(scene) {
 export function endGame(scene) {
     GameState.gameOver = true;
     scene.questionText.setText("Game Over!");
-    
+
     let correctCount = GameState.score / 10;
-    let totalQ = GameState.questions.length || 1;
+    let totalQ = GameState.totalQuestions || GameState.questions.length || 1;
+    let wrongCount = totalQ - correctCount;
     let accuracy = Math.round((correctCount / totalQ) * 100);
-    
+
     GameState.fallingOptions.forEach(op => {
         if(op) {op.destroy(); op.textObj.destroy();}
     });
 
-    // Show results directly on the game canvas.
-    scene.add.rectangle(400, 600, 600, 340, 0x0b1a13, 0.95).setOrigin(0.5);
-    scene.add.text(400, 470, 'Game Over!', {
+    // Show results directly on the game canvas
+    scene.add.rectangle(400, 600, 620, 360, 0x0b1a13, 0.95).setOrigin(0.5);
+    scene.add.text(400, 460, 'Game Over!', {
         fontSize: '36px', fill: '#fbbf24', fontFamily: 'Outfit', fontWeight: '900'
     }).setOrigin(0.5);
-    scene.add.text(400, 535, `Score: ${GameState.score}  |  Correct: ${correctCount}/${totalQ}  |  Accuracy: ${accuracy}%`, {
-        fontSize: '20px', fill: '#f8fafc', fontFamily: 'Outfit', align: 'center', wordWrap: { width: 560 }
+    scene.add.text(400, 525, `Score: ${GameState.score}  |  Correct: ${correctCount}/${totalQ}  |  Accuracy: ${accuracy}%`, {
+        fontSize: '18px', fill: '#f8fafc', fontFamily: 'Outfit', align: 'center', wordWrap: { width: 580 }
     }).setOrigin(0.5);
-    scene.add.text(400, 600, 'Score saving & dashboard will be\nadded in Part 3!', {
-        fontSize: '17px', fill: '#94a3b8', fontFamily: 'Outfit', align: 'center', lineSpacing: 6
+    scene.add.text(400, 585, 'Saving results...', {
+        fontSize: '15px', fill: '#94a3b8', fontFamily: 'Outfit', align: 'center'
     }).setOrigin(0.5);
 
     // Hide mobile controls on Game Over
     const mobileControls = document.querySelector('.mobile-controls');
     if (mobileControls) mobileControls.style.setProperty('display', 'none', 'important');
 
-    // Back button inside Phaser
-    setTimeout(() => {
-        let btnBg = scene.add.rectangle(400, 680, 240, 50, 0x10b981).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        let btnText = scene.add.text(400, 680, 'Upload Another PDF', {
-            fontSize: '18px', fill: '#fff', fontFamily: 'Outfit', fontWeight: 'bold'
-        }).setOrigin(0.5);
-        
-        btnBg.on('pointerdown', () => {
-            document.body.classList.remove('distraction-free');
-            if(typeof spaNavigate === 'function') {
-                spaNavigate('/quiz/upload/');
-            } else {
-                window.location.href = '/quiz/upload/';
-            }
-        });
-    }, 500);
+    // Submit score to backend then redirect to result page
+    const scoreData = {
+        pdf_id: GameState.pdfId,
+        total_questions: totalQ,
+        correct_answers: correctCount,
+        wrong_answers: wrongCount,
+        score: GameState.score,
+        accuracy: accuracy,
+        attempt_log: GameState.attemptLog || []
+    };
+
+    fetch('/game/api/score/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(scoreData)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            setTimeout(() => {
+                document.body.classList.remove('distraction-free');
+                // Always exit fullscreen cleanly before navigating away
+                localStorage.setItem('qf_fullscreen', 'false');
+                const exitFs = document.fullscreenElement
+                    ? document.exitFullscreen()
+                    : Promise.resolve();
+                exitFs.catch(() => {}).finally(() => {
+                    window.location.href = `/game/result/${data.attempt_id}/`;
+                });
+            }, 1500);
+        } else {
+            throw new Error('Score save failed');
+        }
+    })
+    .catch(() => {
+        // Fallback: show button to go back if submission failed
+        setTimeout(() => {
+            let btnBg = scene.add.rectangle(400, 680, 240, 50, 0x10b981).setOrigin(0.5).setInteractive({ useHandCursor: true });
+            scene.add.text(400, 680, 'Upload Another PDF', {
+                fontSize: '18px', fill: '#fff', fontFamily: 'Outfit', fontWeight: 'bold'
+            }).setOrigin(0.5);
+            btnBg.on('pointerdown', () => {
+                document.body.classList.remove('distraction-free');
+                localStorage.setItem('qf_fullscreen', 'false');
+                const exitFs = document.fullscreenElement
+                    ? document.exitFullscreen()
+                    : Promise.resolve();
+                exitFs.catch(() => {}).finally(() => {
+                    window.location.href = '/quiz/upload/';
+                });
+            });
+        }, 500);
+    });
 }

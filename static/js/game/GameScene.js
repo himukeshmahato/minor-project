@@ -1,8 +1,19 @@
+// pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
+// pyrefly: ignore [missing-import]
 import { setupUI } from './UIManager.js';
+// pyrefly: ignore [missing-import]
 import { loadNextQuestion } from './QuestionManager.js';
+// pyrefly: ignore [missing-import]
 import { handleCollision, handleMissedBlocks } from './CollisionHandler.js';
+// pyrefly: ignore [missing-import]
 import { togglePause } from './GameController.js';
+
+// Logical canvas dimensions (must match main.js & UIManager.js)
+const CW = 800;
+const CH = 1200;
+const PLAYER_Y = CH - 175;  // Player sits above the control bar (1025px)
+const MISS_Y   = CH - 140;  // Block "missed" threshold (below player, above buttons)
 
 export default class GameScene extends Phaser.Scene {
     constructor() {
@@ -10,94 +21,97 @@ export default class GameScene extends Phaser.Scene {
     }
 
     preload() {
-        // Generate dummy textures so we don't need external assets
-        let graphics = this.add.graphics();
-        
-        // Player basket (emerald color)
-        graphics.fillStyle(0x10b981, 1);
-        graphics.fillRoundedRect(0, 0, 140, 30, 8);
-        graphics.generateTexture('player_basket', 140, 30);
-        graphics.clear();
-        
-        // Falling block (surface color)
-        graphics.fillStyle(0x12291d, 1);
-        graphics.lineStyle(2, 0x1f422e, 1);
-        graphics.fillRoundedRect(0, 0, 180, 130, 10);
-        graphics.strokeRoundedRect(0, 0, 180, 130, 10);
-        graphics.generateTexture('option_block', 180, 130);
-        graphics.destroy();
+        // Generate procedural textures — no external asset files needed
+        const g = this.add.graphics();
+
+        // Player basket
+        g.fillStyle(0x10b981, 1);
+        g.fillRoundedRect(0, 0, 160, 32, 10);
+        g.generateTexture('player_basket', 160, 32);
+        g.clear();
+
+        // Falling option block
+        g.fillStyle(0x12291d, 1);
+        g.lineStyle(2, 0x1f422e, 1);
+        g.fillRoundedRect(0, 0, 180, 140, 12);
+        g.strokeRoundedRect(0, 0, 180, 140, 12);
+        g.generateTexture('option_block', 180, 140);
+        g.destroy();
     }
 
     create() {
-        // Setup all static UI elements from UIManager
         setupUI(this);
-        
-        // Player (centered at 400)
-        this.player = this.physics.add.sprite(400, 810, 'player_basket');
-        this.player.setCollideWorldBounds(true);
-        
-        this.cursors = this.input.keyboard.createCursorKeys();
-        
-        // Keyboard pause toggle (Space or P)
-        this.input.keyboard.on('keydown-SPACE', () => { if (!GameState.gameOver) togglePause(this); });
-        this.input.keyboard.on('keydown-P', () => { if (!GameState.gameOver) togglePause(this); });
 
-        // Bug Fix: Close profile dropdown when touching the game canvas
+        // Player basket — centered at logical canvas width
+        this.player = this.physics.add.sprite(CW / 2, PLAYER_Y, 'player_basket');
+        this.player.setCollideWorldBounds(true);
+        // Make physics world match canvas
+        this.physics.world.setBounds(0, 0, CW, CH);
+
+        // Keyboard
+        this.cursors = this.input.keyboard.createCursorKeys();
+        this.input.keyboard.on('keydown-SPACE', () => { if (!GameState.gameOver) togglePause(this); });
+        this.input.keyboard.on('keydown-P',     () => { if (!GameState.gameOver) togglePause(this); });
+
+        // Close nav dropdown on any canvas touch/click
         this.input.on('pointerdown', () => {
-            const dropdown = document.getElementById('profileDropdown');
-            if (dropdown) dropdown.classList.remove('show');
+            const dd = document.getElementById('profileDropdown');
+            if (dd) dd.classList.remove('show');
         });
 
-        // Start with first question
         loadNextQuestion(this);
     }
 
     update(time, delta) {
         if (GameState.gameOver || GameState.gamePaused) return;
 
-        // Normalizing factor for 60fps (16.66ms per frame)
+        // Frame-rate normalised delta (targets 60 fps)
         const dt = delta / 16.666;
+        const SPEED = 480;
 
-        // Movement (Keyboard + Mobile Buttons)
+        // ── Keyboard movement ──────────────────────────────────────
         if (this.cursors.left.isDown || GameState.isLeftPressed) {
-            this.player.setVelocityX(-500 * dt);
+            this.player.setVelocityX(-SPEED * dt);
         } else if (this.cursors.right.isDown || GameState.isRightPressed) {
-            this.player.setVelocityX(500 * dt);
+            this.player.setVelocityX(SPEED * dt);
         } else {
             this.player.setVelocityX(0);
         }
 
-        // Touch support
+        // ── Touch drag-to-move — only if NOT hitting a control button ───
         if (this.input.activePointer.isDown) {
-            if (this.input.activePointer.x < this.player.x) {
-                this.player.setVelocityX(-500 * dt);
-            } else {
-                this.player.setVelocityX(500 * dt);
+            const px = this.input.activePointer.x;
+            // Guard: ignore taps on the bottom control strip (y > MISS_Y)
+            if (this.input.activePointer.y < MISS_Y) {
+                if (px < this.player.x - 20) {
+                    this.player.setVelocityX(-SPEED * dt);
+                } else if (px > this.player.x + 20) {
+                    this.player.setVelocityX(SPEED * dt);
+                }
             }
         }
 
-        // Move falling objects
+        // ── Move falling blocks ────────────────────────────────────
         GameState.fallingOptions.forEach(op => {
-            if (op.active) {
-                // Apply current live speed
-                op.y += op.speed * (window.GAME_SPEED || 1) * dt;
-                op.textObj.y = op.y;
-                
-                // Collision Check AABB
-                if (Phaser.Geom.Intersects.RectangleToRectangle(this.player.getBounds(), op.getBounds())) {
-                    handleCollision(op.optionKey, this);
-                }
-                
-                // Missed option
-                if (op.y > 900) {
-                    op.active = false;
-                    op.setVisible(false);
-                    op.textObj.setVisible(false);
-                }
+            if (!op.active) return;
+            op.y += op.speed * (window.GAME_SPEED || 1) * dt;
+            op.textObj.y = op.y;
+
+            // Collision with player
+            if (Phaser.Geom.Intersects.RectangleToRectangle(
+                this.player.getBounds(), op.getBounds()
+            )) {
+                handleCollision(op.optionKey, this);
+            }
+
+            // Block fell past player
+            if (op.y > MISS_Y) {
+                op.active = false;
+                op.setVisible(false);
+                op.textObj.setVisible(false);
             }
         });
 
-        // Check for missed blocks penalty
         handleMissedBlocks(this);
     }
 }

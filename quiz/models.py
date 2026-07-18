@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 
 class PDFDocument(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    subject = models.CharField(max_length=255, default='General')
     title = models.CharField(max_length=255)
     file = models.FileField(upload_to='uploaded_pdfs/')
     extracted_text = models.TextField(blank=True, null=True)

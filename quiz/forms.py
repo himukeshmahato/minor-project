@@ -6,9 +6,10 @@ from .models import PDFDocument
 class PDFDocumentForm(forms.ModelForm):
     class Meta:
         model = PDFDocument
-        fields = ['title', 'file']
+        fields = ['subject', 'title', 'file']
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Enter PDF Title'}),
+            'subject': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Enter Subject (e.g. Science)'}),
+            'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Enter Chapter (e.g. Gravity)'}),
             'file': forms.FileInput(attrs={'class': 'form-input'}),
         }
 
