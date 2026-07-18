@@ -9,6 +9,8 @@ import { handleCollision, handleMissedBlocks } from './CollisionHandler.js';
 // pyrefly: ignore [missing-import]
 import { togglePause } from './GameController.js';
 
+import { AudioData } from './audio_data.js';
+
 // Logical canvas dimensions (must match main.js & UIManager.js)
 const CW = 800;
 const CH = 1200;
@@ -37,6 +39,25 @@ export default class GameScene extends Phaser.Scene {
         g.strokeRoundedRect(0, 0, 180, 140, 12);
         g.generateTexture('option_block', 180, 140);
         g.destroy();
+        
+        // Load Audio from Base64 manually since Phaser loader doesn't support data URIs for audio
+        this.decodeAndCacheAudio('snd_start', AudioData.start);
+        this.decodeAndCacheAudio('snd_end', AudioData.end);
+        this.decodeAndCacheAudio('snd_correct', AudioData.correct);
+        this.decodeAndCacheAudio('snd_wrong', AudioData.wrong);
+    }
+    
+    decodeAndCacheAudio(key, dataUri) {
+        fetch(dataUri)
+            .then(res => res.arrayBuffer())
+            .then(buffer => this.sound.context.decodeAudioData(buffer))
+            .then(audioBuffer => {
+                this.cache.audio.add(key, audioBuffer);
+                if (key === 'snd_start') {
+                    this.sound.play('snd_start', { volume: 0.5 });
+                }
+            })
+            .catch(err => console.error("Error decoding audio", key, err));
     }
 
     create() {

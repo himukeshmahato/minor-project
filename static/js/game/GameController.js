@@ -12,6 +12,8 @@ export function togglePause(scene) {
 }
 
 export function endGame(scene) {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    scene.sound.play('snd_end', { volume: 0.8 });
     GameState.gameOver = true;
     scene.questionText.setText("Game Over!");
 

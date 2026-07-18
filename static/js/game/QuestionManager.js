@@ -25,6 +25,21 @@ export function loadNextQuestion(scene) {
     else if (qData.question.length > 50)  qFontSize = '20px';
     scene.questionText.setFontSize(qFontSize);
 
+    // Read the question aloud using Web Speech API
+    if (window.speechSynthesis) {
+        window.speechSynthesis.cancel(); // Stop any current speech
+        
+        // Store globally to prevent garbage collection stopping the audio mid-sentence
+        window.currentUtterance = new SpeechSynthesisUtterance(qData.question);
+        window.currentUtterance.rate = 1.0;
+        window.currentUtterance.pitch = 1.0;
+        
+        // Wait a tiny bit for the browser to register the cancel before speaking
+        setTimeout(() => {
+            window.speechSynthesis.speak(window.currentUtterance);
+        }, 50);
+    }
+
     // Background re-fetch when nearing end of loaded questions
     const requestedLimit = window.QUESTION_COUNT || 10;
     if (

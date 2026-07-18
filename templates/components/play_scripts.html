@@ -58,6 +58,13 @@
             document.getElementById('game-container').style.filter = 'none';
             document.body.classList.add('distraction-free');
 
+            // Unlock Web Speech API on user gesture
+            if (window.speechSynthesis) {
+                const unlock = new SpeechSynthesisUtterance('');
+                unlock.volume = 0;
+                window.speechSynthesis.speak(unlock);
+            }
+
             // Show the speed controller and menu items in the nav dropdown
             document.querySelectorAll('.game-only').forEach(el => el.style.display = 'block');
 
