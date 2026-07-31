@@ -1,0 +1,30 @@
+<!-- Active Record Stats Summary Card -->
+<div class="stat-card">
+    <h3>Active Record</h3>
+    <div class="stats-summary" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; justify-content: space-between;">
+        <div class="stats-summary-item">
+            <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Overall Accuracy</h4>
+            <span class="stat-value" style="color: #10b981; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ overall_avg }}%</span>
+        </div>
+        <div class="stats-summary-item">
+            <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Active Days</h4>
+            <span class="stat-value" style="color: #fbbf24; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ total_days_active }}</span>
+        </div>
+        <div class="stats-summary-item">
+            <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Trend</h4>
+            {% if trend|slice:':1' == '+' %}
+            <span class="stat-value trend-positive" style="font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ trend }}</span>
+            {% elif trend == '0%' %}
+            <span class="stat-value trend-neutral" style="font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ trend }}</span>
+            {% else %}
+            <span class="stat-value trend-negative" style="font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ trend }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <h4 style="margin-bottom: 1.2rem; color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;">📈 Progress Over Time</h4>
+    <div style="width: 100%; position: relative; height: 300px;">
+        <canvas id="accuracyChart"></canvas>
+    </div>
+    <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin-top: 0.75rem;">Last 10 game sessions</p>
+</div>

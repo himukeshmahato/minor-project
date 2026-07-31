@@ -1,15 +1,27 @@
+# pyrefly: ignore [missing-import]
 from django.shortcuts import render, redirect, get_object_or_404
+# pyrefly: ignore [missing-import]
 import json
+# pyrefly: ignore [missing-import]
 from django.contrib.auth import login, logout, authenticate
+# pyrefly: ignore [missing-import]
 from django.contrib.auth.decorators import login_required
+# pyrefly: ignore [missing-import]
 from django.contrib.auth.forms import AuthenticationForm
+# pyrefly: ignore [missing-import]
 from .forms import PDFDocumentForm, UserRegisterForm
 from .models import PDFDocument, TextChunk, Question
+# pyrefly: ignore [missing-import]
 from .utils import extract_text_from_pdf, chunk_text
+# pyrefly: ignore [missing-import]
 from .ai_generator import generate_questions_from_chunk, get_available_models
+# pyrefly: ignore [missing-import]
 import os
+# pyrefly: ignore [missing-import]
 import threading
+# pyrefly: ignore [missing-import]
 from django.db import connection
+# pyrefly: ignore [missing-import]
 from django.http import JsonResponse
 
 def _bg_generate_questions(pdf_id, chunks, preferred_model="auto"):

@@ -5,16 +5,27 @@
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-    .trend-positive { color: #10b981; }
-    .trend-neutral  { color: #fbbf24; }
-    .trend-negative { color: #ef4444; }
+    .trend-positive {
+        color: #10b981;
+    }
+
+    .trend-neutral {
+        color: #fbbf24;
+    }
+
+    .trend-negative {
+        color: #ef4444;
+    }
 
     .stats-summary-item {
         flex: 1 1 120px;
         padding: 0.5rem;
-        border-right: 1px solid rgba(255,255,255,0.05);
+        border-right: 1px solid rgba(255, 255, 255, 0.05);
     }
-    .stats-summary-item:last-child { border-right: none; }
+
+    .stats-summary-item:last-child {
+        border-right: none;
+    }
 
     .advisory-scroll {
         max-height: 520px;
@@ -24,9 +35,8 @@
         scrollbar-color: var(--border-color) transparent;
     }
 
-    /* Chart icon button */
     .chart-icon-btn {
-        background: rgba(255,255,255,0.06);
+        background: rgba(255, 255, 255, 0.06);
         border: 1px solid var(--border-color);
         color: #94a3b8;
         border-radius: 8px;
@@ -40,16 +50,17 @@
         flex-shrink: 0;
         transition: background 0.2s, color 0.2s, border-color 0.2s;
     }
+
     .chart-icon-btn:hover {
-        background: rgba(251,191,36,0.15);
+        background: rgba(251, 191, 36, 0.15);
         color: #fbbf24;
         border-color: #fbbf24;
     }
 
-    /* Smart Advisory section */
     .smart-advisory-section {
         margin-top: 2.5rem;
     }
+
     .smart-advisory-header {
         display: flex;
         align-items: center;
@@ -59,7 +70,9 @@
         margin-bottom: 1.5rem;
         position: relative;
         overflow: hidden;
+        border: 1px solid var(--adv-color, #10b981);
     }
+
     .smart-advisory-header::before {
         content: '';
         position: absolute;
@@ -68,26 +81,27 @@
         opacity: 0.07;
         border-radius: 16px;
     }
-    .smart-advisory-header {
-        border: 1px solid var(--adv-color, #10b981);
-    }
+
     .adv-grade-badge {
         font-size: 2.8rem;
         line-height: 1;
         flex-shrink: 0;
     }
+
     .adv-grade-text {
         font-size: 1.4rem;
         font-weight: 800;
         line-height: 1.2;
         letter-spacing: -0.01em;
     }
+
     .adv-grade-msg {
         font-size: 0.9rem;
         color: #cbd5e1;
         margin-top: 0.3rem;
         line-height: 1.5;
     }
+
     .adv-mini-stats {
         margin-left: auto;
         display: flex;
@@ -96,22 +110,23 @@
         gap: 0.4rem;
         flex-shrink: 0;
     }
+
     .adv-mini-stat {
         font-size: 0.78rem;
         color: #94a3b8;
-        background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.06);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 8px;
         padding: 0.25rem 0.7rem;
         white-space: nowrap;
     }
 
-    /* Action cards */
     .action-cards-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
         gap: 1rem;
     }
+
     .action-card {
         background: var(--surface-color);
         border: 1px solid var(--border-color);
@@ -124,35 +139,42 @@
         flex-direction: column;
         gap: 0.5rem;
     }
+
     .action-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
     }
+
     .action-card::before {
         content: '';
         position: absolute;
-        top: 0; left: 0;
+        top: 0;
+        left: 0;
         width: 4px;
         height: 100%;
         background: var(--ac-color, #94a3b8);
         border-radius: 14px 0 0 14px;
     }
+
     .action-card-icon {
         font-size: 1.6rem;
         line-height: 1;
     }
+
     .action-card-title {
         font-size: 0.95rem;
         font-weight: 700;
         color: #f8fafc;
         line-height: 1.3;
     }
+
     .action-card-msg {
         font-size: 0.83rem;
         color: #94a3b8;
         line-height: 1.55;
         flex: 1;
     }
+
     .action-card-cta {
         display: inline-block;
         margin-top: 0.5rem;
@@ -165,10 +187,17 @@
         border: 1px solid;
         width: fit-content;
     }
-    .action-card-cta:hover { opacity: 0.8; }
 
-    .modal-close-btn:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .action-card-cta:hover {
+        opacity: 0.8;
+    }
+
+    .modal-close-btn:hover {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+    }
 </style>
+
 {% endblock %}
 
 {% block content %}
@@ -179,204 +208,38 @@
     </header>
 
     {% if not has_data %}
-        <div class="card" style="text-align: center; margin-top: 3rem; padding: 4rem 2rem;">
-            <h3 style="color: var(--text-muted);">No activity recorded yet</h3>
-            <p>Go play some games to receive your personalized advisory!</p>
-            <a href="{% url 'quiz:upload' %}" class="btn btn-primary" style="margin-top: 1.5rem;">Play Now</a>
-        </div>
+    <div class="card" style="text-align: center; margin-top: 3rem; padding: 4rem 2rem;">
+        <h3 style="color: var(--text-muted);">No activity recorded yet</h3>
+        <p>Go play some games to receive your personalized advisory!</p>
+        <a href="{% url 'quiz:upload' %}" class="btn btn-primary" style="margin-top: 1.5rem;">Play Now</a>
+    </div>
     {% else %}
 
-    <!-- ══ Main 2-column grid ══════════════════════════════════════ -->
     <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+
+    <!-- Main 2-column grid -->
     <div class="dashboard-grid">
-
-        <!-- Left: Stats + Progress chart -->
-        <div class="stat-card">
-            <h3>Active Record</h3>
-            <div class="stats-summary" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; justify-content: space-between;">
-                <div class="stats-summary-item">
-                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Overall Accuracy</h4>
-                    <span class="stat-value" style="color: #10b981; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ overall_avg }}%</span>
-                </div>
-                <div class="stats-summary-item">
-                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Active Days</h4>
-                    <span class="stat-value" style="color: #fbbf24; font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ total_days_active }}</span>
-                </div>
-                <div class="stats-summary-item">
-                    <h4 style="margin: 0; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em;">Trend</h4>
-                    <span class="stat-value {% if trend|slice:':1' == '+' %}trend-positive{% elif trend == '0%' %}trend-neutral{% else %}trend-negative{% endif %}" style="font-size: clamp(1.8rem, 4vw, 2.2rem);">{{ trend }}</span>
-                </div>
-            </div>
-
-            <h4 style="margin-bottom: 1.2rem; color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;">📈 Progress Over Time</h4>
-            <div style="width: 100%; position: relative; height: 300px;">
-                <canvas id="accuracyChart"></canvas>
-            </div>
-            <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin-top: 0.75rem;">Last 10 game sessions</p>
-        </div>
-
-        <!-- Right: Chapter Advisory -->
-        <div class="stat-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3 style="margin: 0;">Topic Progress & Advisory</h3>
-                <button onclick="document.getElementById('feedback_modal').style.display = 'flex'" class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border-radius: 8px; color: var(--primary-color); border-color: var(--primary-color);">✍️ Send Feedback</button>
-            </div>
-            <div class="advisory-container advisory-scroll">
-                {% for subj in grouped_subjects %}
-                <div class="subject-card" style="margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
-                    <!-- Subject Header (Click to expand) -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; border-left: 4px solid {{ subj.color }};" onclick="toggleSubject('{{ subj.safe_id }}')">
-                        <h4 style="margin: 0; color: #f8fafc; font-size: 1.1rem; line-height: 1.4; flex: 1;">{{ subj.subject_name }}</h4>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;" onclick="event.stopPropagation()">
-                            <span style="background: {{ subj.color }}; color: #000; padding: 0.3rem 0.6rem; border-radius: 20px; font-weight: bold; font-size: 0.82rem;">{{ subj.avg_accuracy }}%</span>
-                            <button class="chart-icon-btn" title="Toggle subject progress chart" onclick="toggleInlineChart(event, 'subject', '{{ subj.safe_id }}')">📊</button>
-                            <button class="chart-icon-btn" title="Delete Subject" style="color: #ef4444;" onclick="deleteSubject('{{ subj.subject_name|escapejs }}')">🗑️</button>
-                        </div>
-                    </div>
-                    <!-- Inline Subject Chart (Hidden) -->
-                    <div id="chart_container_subject_{{ subj.safe_id }}" style="display: none; height: 240px; padding: 0.5rem 1rem 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
-                        <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin: 0 0 0.5rem 0;">Chronological trend across all games in this subject</p>
-                        <div style="position: relative; height: 100%; width: 100%;">
-                            <canvas id="chart_canvas_subject_{{ subj.safe_id }}"></canvas>
-                        </div>
-                    </div>
-                    <!-- Chapters List (Hidden by default) -->
-                    <div id="chapters_{{ subj.safe_id }}" style="display: none; padding: 0.5rem 1rem 1rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
-                        {% for chapter in subj.chapters %}
-                        <div style="margin-top: 0.5rem; background: rgba(255,255,255,0.03); border-radius: 8px; border-left: 3px solid {{ chapter.color }}; overflow: hidden;">
-                            <div class="chapter-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.8rem;">
-                                <div style="flex: 1; padding-right: 1rem;">
-                                    <h5 style="margin: 0 0 0.3rem; color: #e2e8f0; font-size: 0.95rem;">{{ chapter.title }}</h5>
-                                    <p style="margin: 0; font-size: 0.8rem; color: #94a3b8;">{{ chapter.advice }}</p>
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                                    <span style="color: {{ chapter.color }}; font-weight: bold; font-size: 0.82rem; margin-right: 4px;">{{ chapter.accuracy }}%</span>
-                                    <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem;" title="Toggle chapter progress chart" onclick="toggleInlineChart(event, 'chapter', '{{ chapter.pdf_id }}')">📊</button>
-                                    <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem; color: #ef4444;" title="Delete Chapter" onclick="deleteChapter('{{ subj.subject_name|escapejs }}', '{{ chapter.title|escapejs }}')">🗑️</button>
-                                    <a href="{% url 'game:play' chapter.pdf_id %}" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; color: {{ chapter.color }}; border-color: {{ chapter.color }}; margin-left: 4px;">Play</a>
-                                </div>
-                            </div>
-                            <!-- Inline Chapter Chart (Hidden) -->
-                            <div id="chart_container_chapter_{{ chapter.pdf_id }}" style="display: none; height: 200px; padding: 0.5rem 1rem 1rem; background: rgba(0,0,0,0.15); border-top: 1px solid rgba(255,255,255,0.05);">
-                                <div style="position: relative; height: 100%; width: 100%;">
-                                    <canvas id="chart_canvas_chapter_{{ chapter.pdf_id }}"></canvas>
-                                </div>
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% empty %}
-                <p style="color: var(--text-muted);">Play more topics to receive tailored advice.</p>
-                {% endfor %}
-            </div>
-        </div>
-
-    <!-- FEEDBACK MODAL -->
-    <div id="feedback_modal" style="display: none; position: fixed; inset: 0; background: rgba(11,26,19,0.85); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; animation: fadeIn 0.3s ease-out;">
-        <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); position: relative; overflow: hidden;">
-            
-            <div style="padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; color: #f8fafc; font-size: 1.3rem;">Learner Feedback</h3>
-                <button onclick="document.getElementById('feedback_modal').style.display = 'none'" class="modal-close-btn" style="background: none; border: none; color: var(--text-muted); font-size: 2rem; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
-            </div>
-            
-            <div style="padding: 1.5rem;">
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.5;">Collected feedback supports question quality and difficulty adjustment.</p>
-                
-                <form id="feedback_form">
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Select Chapter</label>
-                        <select id="fb_chapter" class="form-input" style="width: 100%; cursor: pointer;" required>
-                            <option value="" disabled selected>— Choose Chapter —</option>
-                            {% for pdf in attempted_pdfs %}
-                            <option value="{{ pdf.id }}">{{ pdf.subject }} > {{ pdf.title }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 1rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Question Quality</label>
-                        <select id="fb_quality" class="form-input" style="width: 100%; cursor: pointer;">
-                            <option value="Excellent">Excellent</option>
-                            <option value="Good" selected>Good</option>
-                            <option value="Average">Average</option>
-                            <option value="Needs Improvement">Needs Improvement</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 1.5rem;">
-                        <label style="font-size: 0.85rem; margin-bottom: 0.4rem; display: block; color: #f8fafc;">Additional Comments</label>
-                        <textarea id="fb_comments" class="form-input" rows="4" style="width: 100%; resize: vertical;" placeholder="Example: More formula-based questions are needed..."></textarea>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; border-radius: 12px; font-weight: 800; border: none; letter-spacing: 0.02em;">Save Feedback</button>
-                </form>
-                <div id="fb_message" style="display: none; margin-top: 1rem; padding: 0.8rem; border-radius: 8px; text-align: center; font-size: 0.9rem;"></div>
-            </div>
-        </div>
-    </div>
-        </div>
-
+        {% include "game/includes/_stats_summary.html" %}
+        {% include "game/includes/_topic_advisory.html" %}
     </div>
 
-    <!-- ══ Smart Advisory Section ════════════════════════════════ -->
-    <div class="smart-advisory-section">
-        <h3 style="margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.6rem;">
-            🧠 Smart Advisory
-            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 20px; padding: 0.2rem 0.7rem;">Personalised</span>
-        </h3>
+    <!-- Smart Advisory Section -->
+    {% include "game/includes/_smart_advisory.html" %}
 
-        <!-- Health summary banner -->
-        <div class="smart-advisory-header" style="--adv-color: {{ smart_advisory.color }};">
-            <div class="adv-grade-badge">{{ smart_advisory.icon }}</div>
-            <div>
-                <div class="adv-grade-text" style="color: {{ smart_advisory.color }};">
-                    {{ smart_advisory.grade }}
-                </div>
-                <div class="adv-grade-msg">{{ smart_advisory.message }}</div>
-            </div>
-            <div class="adv-mini-stats">
-                <span class="adv-mini-stat">🎯 {{ smart_advisory.total_correct }} / {{ smart_advisory.total_qs }} correct</span>
-                <span class="adv-mini-stat" style="color: {{ smart_advisory.velocity_color }};">{{ smart_advisory.velocity }}</span>
-                {% if smart_advisory.streak > 0 %}
-                <span class="adv-mini-stat" style="color: #fb923c;">🔥 {{ smart_advisory.streak }}-day streak</span>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Action cards -->
-        <div class="action-cards-grid">
-            {% for card in smart_advisory.action_cards %}
-            <div class="action-card" style="--ac-color: {{ card.color }};">
-                <div class="action-card-icon">{{ card.icon }}</div>
-                <div class="action-card-title" style="color: {{ card.color }};">{{ card.title }}</div>
-                <div class="action-card-msg">{{ card.message }}</div>
-                {% if card.link %}
-                <a href="{{ card.link }}" class="action-card-cta" style="color: {{ card.color }}; border-color: {{ card.color }};">
-                    {{ card.cta }} →
-                </a>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-
+    {% include "game/includes/_feedback_modal.html" %}
     {% endif %}
 </div>
-
-
 {% endblock %}
 
 {% block extra_scripts %}
 {% if has_data %}
 <script>
-    const dates      = JSON.parse('{{ dates_json|safe }}');
-    const accuracies = JSON.parse('{{ accuracies_json|safe }}');
-    const chHistory  = JSON.parse('{{ chapter_history_json|safe }}');
-    const subHistory = JSON.parse('{{ subject_history_json|safe }}');
-    const csrfToken  = document.getElementById('csrf_token') ? document.getElementById('csrf_token').value : '';
-    
+    const dates = JSON.parse('{{ dates_json|escapejs }}');
+    const accuracies = JSON.parse('{{ accuracies_json|escapejs }}');
+    const chHistory = JSON.parse('{{ chapter_history_json|escapejs }}');
+    const subHistory = JSON.parse('{{ subject_history_json|escapejs }}');
+    const csrfToken = document.getElementById('csrf_token') ? document.getElementById('csrf_token').value : '';
+
     function toggleSubject(safeId) {
         const el = document.getElementById('chapters_' + safeId);
         if (el.style.display === 'none') {
@@ -385,7 +248,7 @@
             el.style.display = 'none';
         }
     }
-    
+
     function deleteSubject(subjectName) {
         if (confirm(`Are you sure you want to delete the subject "${subjectName}" and ALL its chapters?\nThis will permanently remove all associated games and scores.`)) {
             fetch('/quiz/api/delete-subject/', {
@@ -397,7 +260,7 @@
     }
 
     function deleteChapter(subjectName, chapterTitle) {
-        if (confirm(`Are you sure you want to delete the chapter "${chapterTitle}"?\nThis will permanently remove all games and scores for this chapter.`)) {
+        if (confirm(`Are you sure you want to delete the chapter "${chapterTitle}" under "${subjectName}"?\nThis will permanently remove this game and its scores.`)) {
             fetch('/quiz/api/delete-chapter/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
@@ -406,155 +269,143 @@
         }
     }
 
-    // ── Overall progress line chart ───────────────────────────────
-    new Chart(document.getElementById('accuracyChart').getContext('2d'), {
+    // Dynamic Chart rendering
+    const activeCharts = {};
+
+    const ctx = document.getElementById('accuracyChart').getContext('2d');
+    new Chart(ctx, {
         type: 'line',
         data: {
             labels: dates,
             datasets: [{
-                label: 'Accuracy %',
+                label: 'Accuracy (%)',
                 data: accuracies,
-                borderColor: '#fbbf24',
-                backgroundColor: 'rgba(251,191,36,0.1)',
-                borderWidth: 3, tension: 0.4, fill: true,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                tension: 0.3,
+                fill: true,
                 pointBackgroundColor: '#10b981',
-                pointBorderColor: '#0b1a13',
-                pointRadius: 6, pointHoverRadius: 8
+                pointRadius: 4
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             scales: {
-                y: { beginAtZero: true, max: 100,
-                     grid: { color: 'rgba(255,255,255,0.05)' },
-                     ticks: { color: '#94a3b8', padding: 10 } },
-                x: { grid: { display: false },
-                     ticks: { color: '#94a3b8', padding: 10 } }
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#94a3b8' }
+                },
+                x: {
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#94a3b8' }
+                }
             },
             plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#12291d', titleColor: '#fbbf24',
-                    bodyColor: '#f8fafc', borderColor: '#1f422e',
-                    borderWidth: 1, padding: 12, displayColors: false,
-                    callbacks: { label: c => `Accuracy: ${c.parsed.y}%` }
-                }
+                legend: { display: false }
             }
         }
     });
 
-    // ── Inline Progress Charts ────────────────────────────────────
-    const chartInstances = {};
-
     function toggleInlineChart(event, type, id) {
-        if (event) event.stopPropagation(); // Prevent subject accordion toggle
-        const containerId = `chart_container_${type}_${id}`;
+        event.stopPropagation();
+        const container = document.getElementById(`chart_container_${type}_${id}`);
         const canvasId = `chart_canvas_${type}_${id}`;
-        const container = document.getElementById(containerId);
-        
-        if (container.style.display === 'block') {
-            container.style.display = 'none';
-            return;
-        }
-        
-        container.style.display = 'block';
-        
-        if (!chartInstances[canvasId]) {
-            const data = (type === 'subject') ? subHistory[String(id)] : chHistory[String(id)];
-            if (!data) return;
-            
-            const last = data.accuracies[data.accuracies.length - 1] ?? 0;
-            const color = last >= 80 ? '#10b981' : last >= 50 ? '#fbbf24' : '#ef4444';
 
-            chartInstances[canvasId] = new Chart(
-                document.getElementById(canvasId).getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        data: data.accuracies,
-                        borderColor: color,
-                        backgroundColor: color + '1a',
-                        borderWidth: 3, tension: 0.4, fill: true,
-                        pointBackgroundColor: color,
-                        pointBorderColor: '#0b1a13',
-                        pointRadius: 5, pointHoverRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: {
-                        y: { beginAtZero: true, max: 100,
-                             grid: { color: 'rgba(255,255,255,0.05)' },
-                             ticks: { color: '#94a3b8', callback: v => v + '%' } },
-                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#12291d', titleColor: color,
-                            bodyColor: '#f8fafc', borderColor: color + '55',
-                            borderWidth: 1, padding: 12, displayColors: false,
-                            callbacks: {
-                                title: i => 'Session ' + i[0].label,
-                                label: c => `Accuracy: ${c.parsed.y}%`
-                            }
+        if (container.style.display === 'none' || container.style.display === '') {
+            container.style.display = 'block';
+
+            if (!activeCharts[canvasId]) {
+                let dataObj = (type === 'subject') ? subHistory[id] : chHistory[id];
+                if (dataObj && dataObj.labels && dataObj.labels.length > 0) {
+                    const canvasCtx = document.getElementById(canvasId).getContext('2d');
+                    activeCharts[canvasId] = new Chart(canvasCtx, {
+                        type: 'line',
+                        data: {
+                            labels: dataObj.labels,
+                            datasets: [{
+                                label: 'Accuracy (%)',
+                                data: dataObj.accuracies,
+                                borderColor: '#fbbf24',
+                                backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: true,
+                                pointBackgroundColor: '#fbbf24',
+                                pointRadius: 3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' } },
+                                x: { ticks: { color: '#94a3b8' } }
+                            },
+                            plugins: { legend: { display: false } }
                         }
-                    }
+                    });
                 }
-            });
+            }
+        } else {
+            container.style.display = 'none';
         }
     }
 
-    // ── Feedback Submission ───────────────────────────────────────
-    document.getElementById('feedback_form')?.addEventListener('submit', function(e) {
+    // Feedback submission handler
+    document.getElementById('feedback_form').addEventListener('submit', function (e) {
         e.preventDefault();
         const chapterId = document.getElementById('fb_chapter').value;
         const quality = document.getElementById('fb_quality').value;
         const comments = document.getElementById('fb_comments').value;
         const msgDiv = document.getElementById('fb_message');
-
         const submitBtn = this.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = 'Saving...';
 
-        fetch('/game/api/feedback/', {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'Submitting...';
+
+        fetch('/game/submit-feedback/', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrfToken
-            },
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify({
                 chapter_id: chapterId,
                 quality: quality,
                 comments: comments
             })
         })
-        .then(res => res.json())
-        .then(data => {
-            msgDiv.style.display = 'block';
-            if (data.status === 'success') {
-                msgDiv.style.background = 'rgba(16,185,129,0.1)';
-                msgDiv.style.color = '#10b981';
-                msgDiv.innerText = 'Feedback saved successfully! Thank you.';
-                this.reset();
-            } else {
+            .then(res => res.json())
+            .then(data => {
+                msgDiv.style.display = 'block';
+                if (data.status === 'success') {
+                    msgDiv.style.background = 'rgba(16,185,129,0.1)';
+                    msgDiv.style.color = '#10b981';
+                    msgDiv.innerText = 'Thank you! Your feedback has been saved.';
+                    setTimeout(() => {
+                        document.getElementById('feedback_modal').style.display = 'none';
+                        msgDiv.style.display = 'none';
+                        document.getElementById('feedback_form').reset();
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Save Feedback';
+                    }, 1500);
+                } else {
+                    msgDiv.style.background = 'rgba(239,68,68,0.1)';
+                    msgDiv.style.color = '#ef4444';
+                    msgDiv.innerText = 'Error: ' + (data.message || 'Submission failed');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = 'Save Feedback';
+                }
+            })
+            .catch(err => {
+                msgDiv.style.display = 'block';
                 msgDiv.style.background = 'rgba(239,68,68,0.1)';
                 msgDiv.style.color = '#ef4444';
-                msgDiv.innerText = 'Error: ' + data.message;
-            }
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'Save Feedback';
-            setTimeout(() => { msgDiv.style.display = 'none'; }, 5000);
-        })
-        .catch(err => {
-            msgDiv.style.display = 'block';
-            msgDiv.style.background = 'rgba(239,68,68,0.1)';
-            msgDiv.style.color = '#ef4444';
-            msgDiv.innerText = 'Failed to submit feedback.';
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'Save Feedback';
-        });
+                msgDiv.innerText = 'Failed to submit feedback.';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Save Feedback';
+            });
     });
 </script>
 {% endif %}

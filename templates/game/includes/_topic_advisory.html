@@ -1,0 +1,56 @@
+<!-- Topic Progress & Advisory Card -->
+<div class="stat-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3 style="margin: 0;">Topic Progress & Advisory</h3>
+        <button onclick="openFeedbackModal()" class="btn btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.85rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; background: #10b981; color: #000; border: none; box-shadow: 0 4px 12px rgba(16,185,129,0.3);">✍️ Send Feedback</button>
+    </div>
+    <div class="advisory-container advisory-scroll">
+        {% for subj in grouped_subjects %}
+        <div class="subject-card" style="margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
+            <!-- Subject Header (Click to expand) -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; cursor: pointer; border-left: 4px solid {{ subj.color }};" onclick="toggleSubject('{{ subj.safe_id }}')">
+                <h4 style="margin: 0; color: #f8fafc; font-size: 1.1rem; line-height: 1.4; flex: 1;">{{ subj.subject_name }}</h4>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;" onclick="event.stopPropagation()">
+                    <span style="background: {{ subj.color }}; color: #000; padding: 0.3rem 0.6rem; border-radius: 20px; font-weight: bold; font-size: 0.82rem;">{{ subj.avg_accuracy }}%</span>
+                    <button class="chart-icon-btn" title="Toggle subject progress chart" onclick="toggleInlineChart(event, 'subject', '{{ subj.safe_id }}')">📊</button>
+                    <button class="chart-icon-btn" title="Delete Subject" style="color: #ef4444;" onclick="deleteSubject('{{ subj.subject_name|escapejs }}')">🗑️</button>
+                </div>
+            </div>
+            <!-- Inline Subject Chart (Hidden) -->
+            <div id="chart_container_subject_{{ subj.safe_id }}" style="display: none; height: 240px; padding: 0.5rem 1rem 1.5rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
+                <p style="color: var(--text-muted); font-size: 0.75rem; text-align: center; margin: 0 0 0.5rem 0;">Chronological trend across all games in this subject</p>
+                <div style="position: relative; height: 100%; width: 100%;">
+                    <canvas id="chart_canvas_subject_{{ subj.safe_id }}"></canvas>
+                </div>
+            </div>
+            <!-- Chapters List (Hidden by default) -->
+            <div id="chapters_{{ subj.safe_id }}" style="display: none; padding: 0.5rem 1rem 1rem; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1);">
+                {% for chapter in subj.chapters %}
+                <div style="margin-top: 0.5rem; background: rgba(255,255,255,0.03); border-radius: 8px; border-left: 3px solid {{ chapter.color }}; overflow: hidden;">
+                    <div class="chapter-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.8rem;">
+                        <div style="flex: 1; padding-right: 1rem;">
+                            <h5 style="margin: 0 0 0.3rem; color: #e2e8f0; font-size: 0.95rem;">{{ chapter.title }}</h5>
+                            <p style="margin: 0; font-size: 0.8rem; color: #94a3b8;">{{ chapter.advice }}</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                            <span style="color: {{ chapter.color }}; font-weight: bold; font-size: 0.82rem; margin-right: 4px;">{{ chapter.accuracy }}%</span>
+                            <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem;" title="Toggle chapter progress chart" onclick="toggleInlineChart(event, 'chapter', '{{ chapter.pdf_id }}')">📊</button>
+                            <button class="chart-icon-btn" style="width: 28px; height: 28px; font-size: 0.85rem; color: #ef4444;" title="Delete Chapter" onclick="deleteChapter('{{ subj.subject_name|escapejs }}', '{{ chapter.title|escapejs }}')">🗑️</button>
+                            <a href="{% url 'game:play' chapter.pdf_id %}" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; color: {{ chapter.color }}; border-color: {{ chapter.color }}; margin-left: 4px;">Play</a>
+                        </div>
+                    </div>
+                    <!-- Inline Chapter Chart (Hidden) -->
+                    <div id="chart_container_chapter_{{ chapter.pdf_id }}" style="display: none; height: 200px; padding: 0.5rem 1rem 1rem; background: rgba(0,0,0,0.15); border-top: 1px solid rgba(255,255,255,0.05);">
+                        <div style="position: relative; height: 100%; width: 100%;">
+                            <canvas id="chart_canvas_chapter_{{ chapter.pdf_id }}"></canvas>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <p style="color: var(--text-muted);">Play more topics to receive tailored advice.</p>
+        {% endfor %}
+    </div>
+</div>

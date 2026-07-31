@@ -17,10 +17,18 @@ export function endGame(scene) {
     GameState.gameOver = true;
     scene.questionText.setText("Game Over!");
 
-    let correctCount = GameState.score / 10;
-    let totalQ = GameState.totalQuestions || GameState.questions.length || 1;
-    let wrongCount = totalQ - correctCount;
-    let accuracy = Math.round((correctCount / totalQ) * 100);
+    let attemptLog = GameState.attemptLog || [];
+    let correctCount = attemptLog.length > 0
+        ? attemptLog.filter(a => a.status === 'Correct').length
+        : Math.floor(GameState.score / 10);
+
+    let totalQ = attemptLog.length > 0
+        ? attemptLog.length
+        : Math.max(1, GameState.totalQuestions || GameState.questions.length || 1, correctCount);
+
+    let wrongCount = Math.max(0, totalQ - correctCount);
+    let rawAccuracy = totalQ > 0 ? (correctCount / totalQ) * 100 : 0;
+    let accuracy = Math.min(100, Math.max(0, Math.round(rawAccuracy)));
 
     GameState.fallingOptions.forEach(op => {
         if(op) {op.destroy(); op.textObj.destroy();}
@@ -53,7 +61,7 @@ export function endGame(scene) {
         attempt_log: GameState.attemptLog || []
     };
 
-    fetch('/game/api/score/', {
+    fetch('/game/api/submit_score/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(scoreData)
