@@ -1,11 +1,16 @@
 import { GameState } from './GameState.js';
+import { Sound } from './SoundEngine.js';
 
 export function togglePause(scene) {
     GameState.gamePaused = !GameState.gamePaused;
     if (GameState.gamePaused) {
+        Sound.playPause();
+        Sound.pauseMusic();
         if (window.gamePauseIcon) { window.gamePauseIcon.setText('▶️'); }
         if (scene.pauseOverlay) scene.pauseOverlay.setAlpha(0.8);
     } else {
+        Sound.playResume();
+        Sound.resumeMusic();
         if (window.gamePauseIcon) { window.gamePauseIcon.setText('⏸️'); }
         if (scene.pauseOverlay) scene.pauseOverlay.setAlpha(0);
     }
@@ -13,7 +18,8 @@ export function togglePause(scene) {
 
 export function endGame(scene) {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
-    scene.sound.play('snd_end', { volume: 0.8 });
+    Sound.stopGameplayMusic();
+    Sound.playGameOver();
     GameState.gameOver = true;
     scene.questionText.setText("Game Over!");
 

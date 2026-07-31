@@ -1,13 +1,13 @@
-// pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
-// pyrefly: ignore [missing-import]
 import { endGame } from './GameController.js';
+import { Sound } from './SoundEngine.js';
 
 const CW = 800;   // logical canvas width
 const SPAWN_Y_MIN = 250;  // start below the question panel
 
 export function loadNextQuestion(scene) {
     GameState.isTransitioning = false;
+    Sound.playNewQuestion();
 
     if (GameState.lives <= 0 || GameState.currentIndex >= GameState.questions.length) {
         endGame(scene);

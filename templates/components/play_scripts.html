@@ -14,6 +14,20 @@
         // Initialize default visually
         if (countBtns.length) countBtns[0].click();
 
+        // Start Lobby Music on first interaction
+        const startAudio = () => {
+            if (window.Sound) {
+                window.Sound.init();
+                let savedVol = localStorage.getItem('qf_volume');
+                if (savedVol !== null) {
+                    window.Sound.setMasterVolume(parseFloat(savedVol));
+                }
+                window.Sound.startLobbyMusic();
+                document.removeEventListener('click', startAudio);
+            }
+        };
+        document.addEventListener('click', startAudio);
+
         const lifeBtns = document.querySelectorAll('.life-btn');
         lifeBtns.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -47,6 +61,32 @@
 
         navSliders.forEach(s => {
             if (s) s.addEventListener('input', (e) => updateAllSpeeds(e.target.value));
+        });
+
+        // Volume slider logic
+        const volumeSliders = [document.getElementById('nav-volume-slider'), document.getElementById('nav-guest-volume-slider')];
+        const volumeDisplays = [document.getElementById('nav-volume-val'), document.getElementById('nav-guest-volume-val')];
+
+        function updateAllVolumes(val) {
+            const floatVal = parseFloat(val);
+            const displayStr = Math.round(floatVal * 100) + '%';
+            
+            volumeSliders.forEach(s => { if (s) s.value = val; });
+            volumeDisplays.forEach(d => { if (d) d.textContent = displayStr; });
+            
+            localStorage.setItem('qf_volume', val);
+            if (window.Sound) {
+                window.Sound.setMasterVolume(floatVal);
+            }
+        }
+
+        let savedVol = localStorage.getItem('qf_volume');
+        if (savedVol !== null) {
+            updateAllVolumes(savedVol);
+        }
+
+        volumeSliders.forEach(s => {
+            if (s) s.addEventListener('input', (e) => updateAllVolumes(e.target.value));
         });
 
         document.getElementById('start-game-btn').addEventListener('click', () => {

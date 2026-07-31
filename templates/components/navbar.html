@@ -17,6 +17,10 @@
                             <label>Speed: <span id="nav-speed-val" style="color: var(--accent-color);">1.00x</span></label>
                             <input type="range" id="nav-speed-slider" min="0.005" max="2.0" step="0.005" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
                         </div>
+                        <div class="dropdown-volume-container game-only" style="display: none; padding-top: 5px;">
+                            <label>Volume: <span id="nav-volume-val" style="color: var(--accent-color);">100%</span></label>
+                            <input type="range" id="nav-volume-slider" min="0" max="1" step="0.05" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
+                        </div>
                         <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
                         <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;" onclick="event.preventDefault(); localStorage.setItem('qf_fullscreen','false'); var f=document.fullscreenElement?document.exitFullscreen():Promise.resolve(); f.catch(()=>{}).finally(()=>{window.location.href=this.href;});">⏹️ Exit Game</a>
                         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0;">
@@ -40,6 +44,10 @@
                         <div class="dropdown-speed-container game-only" style="display: none;">
                             <label>Speed: <span id="nav-guest-speed-val" style="color: var(--accent-color);">1.00x</span></label>
                             <input type="range" id="nav-guest-speed-slider" min="0.005" max="2.0" step="0.005" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
+                        </div>
+                        <div class="dropdown-volume-container game-only" style="display: none; padding-top: 5px;">
+                            <label>Volume: <span id="nav-guest-volume-val" style="color: var(--accent-color);">100%</span></label>
+                            <input type="range" id="nav-guest-volume-slider" min="0" max="1" step="0.05" value="1.0" style="width: 100%; accent-color: var(--primary-color);">
                         </div>
                         <a href="#" class="toggle-fs-btn">📺 Fullscreen (Desktop)</a>
                         <a href="{% url 'quiz:upload' %}" class="game-only" style="display: none; color: #fbbf24;" onclick="event.preventDefault(); localStorage.setItem('qf_fullscreen','false'); var f=document.fullscreenElement?document.exitFullscreen():Promise.resolve(); f.catch(()=>{}).finally(()=>{window.location.href=this.href;});">⏹️ Exit Game</a>

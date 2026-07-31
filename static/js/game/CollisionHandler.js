@@ -1,6 +1,7 @@
 import { GameState } from './GameState.js';
 import { showFeedback } from './UIManager.js';
 import { loadNextQuestion } from './QuestionManager.js';
+import { Sound } from './SoundEngine.js';
 
 export function handleCollision(selectedKey, scene) {
     if (GameState.isTransitioning) return;
@@ -23,14 +24,18 @@ export function handleCollision(selectedKey, scene) {
     const normalizedSelected = String(selectedKey).trim().toUpperCase();
     const normalizedCorrect = String(qData.correct_answer).trim().toUpperCase();
     
+    // Satisfying thunk for catching block
+    Sound.playBlockCatch();
+
     if (normalizedSelected === normalizedCorrect) {
-        scene.sound.play('snd_correct', { volume: 0.8 });
+        setTimeout(() => Sound.playCorrect(), 150); // slight delay after catch
         GameState.score += 10;
         scene.scoreText.setText('SCORE: ' + GameState.score);
         showFeedback(scene, `Correct! ${normalizedSelected} was right`, 0x10b981);
     } else {
-        scene.sound.play('snd_wrong', { volume: 0.8 });
+        setTimeout(() => Sound.playWrong(), 150);
         GameState.lives -= 1;
+        if (GameState.lives === 1) setTimeout(() => Sound.playCriticalWarning(), 800);
         scene.livesText.setText('LIVES: ' + GameState.lives);
         showFeedback(scene, `Wrong! You caught ${normalizedSelected}. Correct was ${normalizedCorrect}`, 0xff0000);
     }
@@ -54,9 +59,10 @@ export function handleMissedBlocks(scene) {
     // If all options missed and not game over
     let activeBlocks = GameState.fallingOptions.filter(o => o.active);
     if(activeBlocks.length === 0 && !GameState.gameOver && scene.feedbackText.alpha === 0 && !GameState.isTransitioning) {
-        scene.sound.play('snd_wrong', { volume: 0.8 });
+        Sound.playBlockMiss();
         GameState.isTransitioning = true;
         GameState.lives -= 1;
+        if (GameState.lives === 1) setTimeout(() => Sound.playCriticalWarning(), 800);
         scene.livesText.setText('LIVES: ' + GameState.lives);
         showFeedback(scene, "Missed! Correct was " + GameState.questions[GameState.currentIndex].correct_answer, 0xff0000);
         
