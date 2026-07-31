@@ -15,7 +15,7 @@ from django.contrib.auth.decorators import login_required
 # pyrefly: ignore [missing-import]
 from django.db.models import Avg
 from game.models import GameAttempt
-from .advisory_engine import (
+from .advisory import (
     calculate_chapter_advisories,
     finalize_subject_summaries,
     generate_smart_advisory_payload

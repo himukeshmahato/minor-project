@@ -32,12 +32,23 @@ export default class GameScene extends Phaser.Scene {
         g.generateTexture('player_basket', 160, 32);
         g.clear();
 
-        // Falling option block
-        g.fillStyle(0x12291d, 1);
-        g.lineStyle(2, 0x1f422e, 1);
-        g.fillRoundedRect(0, 0, 180, 140, 12);
-        g.strokeRoundedRect(0, 0, 180, 140, 12);
-        g.generateTexture('option_block', 180, 140);
+        // Falling option blocks (4 colors)
+        const optionColors = {
+            'A': { bg: 0x0f172a, border: 0x3b82f6 }, // Blue
+            'B': { bg: 0x052e16, border: 0x10b981 }, // Green
+            'C': { bg: 0x431407, border: 0xf97316 }, // Orange
+            'D': { bg: 0x2e1065, border: 0xa855f7 }  // Purple
+        };
+
+        for (const [key, colors] of Object.entries(optionColors)) {
+            g.fillStyle(colors.bg, 1);
+            g.lineStyle(2, colors.border, 1);
+            g.fillRoundedRect(0, 0, 180, 140, 12);
+            g.strokeRoundedRect(0, 0, 180, 140, 12);
+            g.generateTexture(`option_block_${key}`, 180, 140);
+            g.clear();
+        }
+        
         g.destroy();
         
         // Load Audio from Base64 manually since Phaser loader doesn't support data URIs for audio

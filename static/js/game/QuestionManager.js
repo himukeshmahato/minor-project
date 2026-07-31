@@ -18,11 +18,11 @@ export function loadNextQuestion(scene) {
     scene.questionText.setText(`Q${GameState.currentIndex + 1}: ${qData.question}`);
 
     // Dynamic font size based on question length
-    let qFontSize = '22px';
-    if      (qData.question.length > 140) qFontSize = '14px';
-    else if (qData.question.length > 110) qFontSize = '16px';
-    else if (qData.question.length > 80)  qFontSize = '18px';
-    else if (qData.question.length > 50)  qFontSize = '20px';
+    let qFontSize = '32px';
+    if      (qData.question.length > 140) qFontSize = '22px';
+    else if (qData.question.length > 110) qFontSize = '24px';
+    else if (qData.question.length > 80)  qFontSize = '26px';
+    else if (qData.question.length > 50)  qFontSize = '28px';
     scene.questionText.setFontSize(qFontSize);
 
     // Read the question aloud using Web Speech API
@@ -81,24 +81,26 @@ export function loadNextQuestion(scene) {
 
     optionsList.forEach((opt, idx) => {
         const startY = SPAWN_Y_MIN + Math.random() * 60;
-        const block  = scene.add.sprite(xPositions[idx], startY, 'option_block');
+        const block  = scene.add.sprite(xPositions[idx], startY, `option_block_${opt.k}`);
         block.speed    = 0.5 + Math.random() * 0.5;
         block.optionKey = opt.k;
 
-        // Dynamic text size
-        let optFontSize  = '16px';
-        let wrapWidth    = 165;
-        if      (opt.text.length > 70) { optFontSize = '11px'; wrapWidth = 172; }
-        else if (opt.text.length > 50) { optFontSize = '12px'; wrapWidth = 170; }
-        else if (opt.text.length > 35) { optFontSize = '13px'; wrapWidth = 168; }
-        else if (opt.text.length > 20) { optFontSize = '14px'; }
+        // Dynamic text size for better readability
+        let optFontSize  = '24px';
+        let wrapWidth    = 175;
+        if      (opt.text.length > 70) { optFontSize = '15px'; wrapWidth = 180; }
+        else if (opt.text.length > 50) { optFontSize = '17px'; wrapWidth = 180; }
+        else if (opt.text.length > 35) { optFontSize = '19px'; wrapWidth = 175; }
+        else if (opt.text.length > 20) { optFontSize = '21px'; wrapWidth = 175; }
 
         const txt = scene.add.text(xPositions[idx], block.y, `${opt.k}. ${opt.text}`, {
             fontSize:  optFontSize,
-            fill:      '#f8fafc',
+            fill:      '#ffffff',
             fontFamily: 'Outfit',
+            fontWeight: '700',
             align:     'center',
-            wordWrap:  { width: wrapWidth }
+            wordWrap:  { width: wrapWidth },
+            shadow: { color: '#000000', fill: true, offsetX: 1, offsetY: 1, blur: 4 }
         }).setOrigin(0.5);
 
         block.textObj = txt;

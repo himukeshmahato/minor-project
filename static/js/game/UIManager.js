@@ -34,11 +34,13 @@ export function setupUI(scene) {
         .setStrokeStyle(1, 0x1f422e);
 
     scene.questionText = scene.add.text(CW / 2, 155, 'Loading mission...', {
-        fontSize: '22px',
-        fill: '#f8fafc',
+        fontSize: '32px',
+        fill: '#bef264',
         fontFamily: 'Outfit',
+        fontWeight: '700',
         align: 'center',
-        wordWrap: { width: CW - 60 }
+        wordWrap: { width: CW - 60 },
+        shadow: { color: '#000000', fill: true, offsetX: 1, offsetY: 1, blur: 3 }
     }).setOrigin(0.5);
 
     // ── Feedback text (center-ish, above player zone) ───────────────
@@ -68,7 +70,7 @@ export function setupUI(scene) {
     scene.add.rectangle(CW / 2, CTRL_Y - 65, CW, 2, 0x1f422e, 0.6).setOrigin(0.5);
 
     // ── LEFT button ────────────────────────────────────────────────
-    const leftBg = scene.add.circle(80, CTRL_Y, CTRL_R, 0x10b981, 0.25)
+    const leftBg = scene.add.rectangle(80, CTRL_Y, 120, 90, 0x10b981, 0.25)
         .setStrokeStyle(3, 0x10b981)
         .setInteractive({ useHandCursor: true });
     scene.add.text(80, CTRL_Y, '◀', {
@@ -76,7 +78,7 @@ export function setupUI(scene) {
     }).setOrigin(0.5);
 
     // ── PAUSE button (center) ──────────────────────────────────────
-    const pauseBg = scene.add.circle(CW / 2, CTRL_Y, CTRL_R, 0xfbbf24, 0.2)
+    const pauseBg = scene.add.rectangle(CW / 2, CTRL_Y, 120, 90, 0xfbbf24, 0.2)
         .setStrokeStyle(3, 0xfbbf24)
         .setInteractive({ useHandCursor: true });
     window.gamePauseIcon = scene.add.text(CW / 2, CTRL_Y, '⏸', {
@@ -84,7 +86,7 @@ export function setupUI(scene) {
     }).setOrigin(0.5);
 
     // ── RIGHT button ───────────────────────────────────────────────
-    const rightBg = scene.add.circle(CW - 80, CTRL_Y, CTRL_R, 0x10b981, 0.25)
+    const rightBg = scene.add.rectangle(CW - 80, CTRL_Y, 120, 90, 0x10b981, 0.25)
         .setStrokeStyle(3, 0x10b981)
         .setInteractive({ useHandCursor: true });
     scene.add.text(CW - 80, CTRL_Y, '▶', {
