@@ -1,2 +1,4 @@
-# learning-with-gaming
-this is the project for learning with gaming using llm
+# minor-project — QuizFall (Learning with Gaming)
+
+This is the project repository for learning with gaming using LLM (QuizFall).
+
