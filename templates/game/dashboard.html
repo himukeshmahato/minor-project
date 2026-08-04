@@ -368,7 +368,7 @@
         submitBtn.disabled = true;
         submitBtn.innerHTML = 'Submitting...';
 
-        fetch('/game/submit-feedback/', {
+        fetch("{% url 'game:submit_feedback' %}", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
             body: JSON.stringify({

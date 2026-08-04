@@ -1,27 +1,36 @@
 <!-- Learner Feedback Modal -->
-<div id="feedback_modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; align-items: flex-start; justify-content: center; padding: 1rem; padding-top: 5vh; box-sizing: border-box;">
+<div id="feedback_modal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; align-items: flex-start; justify-content: center; padding: 1rem; padding-top: 5vh; box-sizing: border-box;">
     <!-- Backdrop -->
-    <div onclick="closeFeedbackModal()" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(5,12,8,0.92); backdrop-filter: blur(6px); z-index: -1;"></div>
+    <div onclick="closeFeedbackModal()"
+        style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(5,12,8,0.92); backdrop-filter: blur(6px); z-index: -1;">
+    </div>
 
     <!-- Modal Card (no max-height, scrolls naturally) -->
-    <div style="background: #0f1f16; border: 1px solid #1f422e; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 24px 60px rgba(0,0,0,0.9);">
+    <div
+        style="background: #0f1f16; border: 1px solid #1f422e; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 24px 60px rgba(0,0,0,0.9);">
 
         <!-- Header -->
-        <div style="padding: 1.2rem 1.4rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
+        <div
+            style="padding: 1.2rem 1.4rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center;">
             <div>
                 <h3 style="margin: 0; color: #f8fafc; font-size: 1.15rem; font-weight: 800;">✍️ Learner Feedback</h3>
-                <p style="margin: 0.15rem 0 0; font-size: 0.76rem; color: #64748b;">Help improve question quality & difficulty</p>
+                <p style="margin: 0.15rem 0 0; font-size: 0.76rem; color: #64748b;">Help improve question quality &
+                    difficulty</p>
             </div>
-            <button onclick="closeFeedbackModal()" style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; font-size: 1.4rem; cursor: pointer; padding: 0 0.5rem; line-height: 1.6; border-radius: 8px;">&times;</button>
+            <button onclick="closeFeedbackModal()"
+                style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; font-size: 1.4rem; cursor: pointer; padding: 0 0.5rem; line-height: 1.6; border-radius: 8px;">&times;</button>
         </div>
 
         <!-- Body -->
         <div style="padding: 1.3rem 1.4rem;">
             <form id="feedback_form">
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Select Chapter</label>
-                    <select id="fb_chapter" class="form-input" style="width: 100%; cursor: pointer;" required>
-                        <option value="" disabled selected>— Choose Chapter —</option>
+                    <label
+                        style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Select
+                        Chapter</label>
+                    <select id="fb_chapter" class="form-input" style="width: 100%; cursor: pointer;">
+                        <option value="" selected>🌟 General / All Chapters</option>
                         {% for pdf in attempted_pdfs %}
                         <option value="{{ pdf.id }}">{{ pdf.subject }} &gt; {{ pdf.title }}</option>
                         {% endfor %}
@@ -29,7 +38,9 @@
                 </div>
 
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Question Quality</label>
+                    <label
+                        style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Question
+                        Quality</label>
                     <select id="fb_quality" class="form-input" style="width: 100%; cursor: pointer;">
                         <option value="Excellent">⭐ Excellent</option>
                         <option value="Good" selected>👍 Good</option>
@@ -39,13 +50,20 @@
                 </div>
 
                 <div style="margin-bottom: 1.3rem;">
-                    <label style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Additional Comments</label>
-                    <textarea id="fb_comments" class="form-input" rows="3" style="width: 100%; resize: vertical;" placeholder="E.g. more formula-based questions needed…"></textarea>
+                    <label
+                        style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.4rem; display: block; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Additional
+                        Comments</label>
+                    <textarea id="fb_comments" class="form-input" rows="3" style="width: 100%; resize: vertical;"
+                        placeholder="E.g. more formula-based questions needed…"></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; border-radius: 10px; font-weight: 800; border: none; font-size: 0.95rem;">Save Feedback</button>
+                <button type="submit" class="btn btn-primary"
+                    style="width: 100%; padding: 0.8rem; border-radius: 10px; font-weight: 800; border: none; font-size: 0.95rem;">Save
+                    Feedback</button>
             </form>
-            <div id="fb_message" style="display: none; margin-top: 0.9rem; padding: 0.7rem 1rem; border-radius: 8px; text-align: center; font-size: 0.88rem; font-weight: 600;"></div>
+            <div id="fb_message"
+                style="display: none; margin-top: 0.9rem; padding: 0.7rem 1rem; border-radius: 8px; text-align: center; font-size: 0.88rem; font-weight: 600;">
+            </div>
         </div>
     </div>
 </div>
@@ -63,7 +81,7 @@
         modal.style.display = 'none';
     }
 
-    document.addEventListener('keydown', function(e) {
+    document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closeFeedbackModal();
     });
 </script>

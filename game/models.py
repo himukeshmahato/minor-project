@@ -1,3 +1,6 @@
+"""
+Database models for tracking user gameplay sessions and feedback.
+"""
 # pyrefly: ignore [missing-import]
 from django.db import models
 # pyrefly: ignore [missing-import]
@@ -5,6 +8,9 @@ from django.contrib.auth.models import User
 from quiz.models import PDFDocument
 
 class GameAttempt(models.Model):
+    """
+    Stores metrics and logs for a single gameplay training session.
+    """
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
     pdf = models.ForeignKey(PDFDocument, on_delete=models.CASCADE)
     started_at = models.DateTimeField(auto_now_add=True)

@@ -1,7 +1,17 @@
+/**
+ * @file CollisionHandler.js
+ * @description Handles paddle-block collisions, correct/wrong option validation, sound triggers, and life deduction.
+ */
 import { GameState } from './GameState.js';
 import { showFeedback } from './UIManager.js';
 import { loadNextQuestion } from './QuestionManager.js';
 import { Sound } from './SoundEngine.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. PADDLE-OPTION AABB COLLISION RESOLUTION
+// Triggered by Axis-Aligned Bounding Box (AABB) overlap between player paddle & option block.
+// Validates caught answer block against correct option, updates score/lives, and logs attempt
+// ─────────────────────────────────────────────────────────────────────────────
 
 export function handleCollision(selectedKey, scene) {
     if (GameState.isTransitioning) return;
@@ -55,10 +65,15 @@ export function handleCollision(selectedKey, scene) {
     }, 2000); // 2 second pause for feedback
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. MISSED BLOCK TIMEOUT HANDLER
+// Detects when all falling option blocks pass below paddle threshold and deducts a life
+// ─────────────────────────────────────────────────────────────────────────────
+
 export function handleMissedBlocks(scene) {
     // If all options missed and not game over
     let activeBlocks = GameState.fallingOptions.filter(o => o.active);
-    if(activeBlocks.length === 0 && !GameState.gameOver && scene.feedbackText.alpha === 0 && !GameState.isTransitioning) {
+    if (activeBlocks.length === 0 && GameState.fallingOptions.length > 0 && !GameState.gameOver && scene.feedbackText.alpha === 0 && !GameState.isTransitioning) {
         Sound.playBlockMiss();
         GameState.isTransitioning = true;
         GameState.lives -= 1;

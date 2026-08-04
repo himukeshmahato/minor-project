@@ -1,3 +1,7 @@
+/**
+ * @file main.js
+ * @description Main entry point for initializing the Phaser game canvas, loading MCQs from the API, and configuring game settings.
+ */
 // pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
 // pyrefly: ignore [missing-import]
@@ -13,6 +17,10 @@ const isMobile = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.
 const CANVAS_W = 800;
 const CANVAS_H = 1200;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. PHASER GAME BOOTSTRAPPER & API LOADER
+// Fetches questions for PDF ID, configures Phaser canvas scaling, multi-touch input, and initializes GameScene
+// ─────────────────────────────────────────────────────────────────────────────
 window.initPhaserGame = function () {
     const container = document.getElementById('game-container');
     GameState.pdfId = container ? container.dataset.pdfid : null;

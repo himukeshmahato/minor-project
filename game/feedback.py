@@ -23,12 +23,12 @@ def submit_feedback(request):
         try:
             data = json.loads(request.body)
             chapter_id = data.get('chapter_id')
-            quality = data.get('quality')
+            quality = data.get('quality') or 'Good'
             comments = data.get('comments', '')
             
             chapter = None
-            if chapter_id:
-                chapter = PDFDocument.objects.filter(id=chapter_id).first()
+            if chapter_id and str(chapter_id).isdigit():
+                chapter = PDFDocument.objects.filter(id=int(chapter_id)).first()
                 
             LearnerFeedback.objects.create(
                 user=request.user if request.user.is_authenticated else None,

@@ -1,3 +1,11 @@
+/**
+ * @file GameState.js
+ * @description Centralized reactive data container holding score, lives, current questions, and input state.
+ */
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. GAME SESSION REACTIVE STORE
+// Holds score, lives, current questions list, falling options array, and mobile touch state
+// ─────────────────────────────────────────────────────────────────────────────
 export const GameState = {
     pdfId: null,
     questions: [],
@@ -17,7 +25,7 @@ export const GameState = {
     isLeftPressed: false,
     isRightPressed: false,
 
-    // Reset state when game restarts
+    // Resets reactive state on new session initialization
     reset() {
         this.score = 0;
         this.currentIndex = 0;

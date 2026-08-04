@@ -1,3 +1,6 @@
+"""
+Django form definitions for PDF uploads and user registration.
+"""
 # pyrefly: ignore [missing-import]
 from django import forms
 # pyrefly: ignore [missing-import]
@@ -6,6 +9,11 @@ from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 # pyrefly: ignore [missing-import]
 from .models import PDFDocument
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. PDF UPLOAD FORM
+# Handles form validation and styling for PDF document uploads
+# ─────────────────────────────────────────────────────────────────────────────
 
 class PDFDocumentForm(forms.ModelForm):
     class Meta:
@@ -16,6 +24,12 @@ class PDFDocumentForm(forms.ModelForm):
             'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Enter Chapter (e.g. Gravity)'}),
             'file': forms.FileInput(attrs={'class': 'form-input'}),
         }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. USER REGISTRATION FORM
+# Extends UserCreationForm with styled input attributes for email & username
+# ─────────────────────────────────────────────────────────────────────────────
 
 class UserRegisterForm(UserCreationForm):
     class Meta:

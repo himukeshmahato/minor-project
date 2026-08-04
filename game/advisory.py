@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. METRICS ANALYTICS
+# Calculates student velocity trends, daily practice streaks, and today's overall activity metrics.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def calculate_improvement_velocity(all_attempts):
@@ -24,6 +25,11 @@ def calculate_improvement_velocity(all_attempts):
     Compares average accuracy of oldest 50% vs newest 50% of attempts.
     """
     acc_list_all = [round(a.accuracy, 1) for a in all_attempts]
+    
+    # --- Method of Semi-Averages (Split-Half Analysis) ---
+    # 1. Divide chronological attempts into two equal halves (Early 50% vs Recent 50%)
+    # 2. Compute average accuracy for each half
+    # 3. Velocity = Recent Half Average - Early Half Average
     mid = max(len(acc_list_all) // 2, 1)
     first_half_avg  = round(sum(acc_list_all[:mid]) / mid, 1) if mid else 0.0
     second_half_avg = round(sum(acc_list_all[mid:]) / max(len(acc_list_all) - mid, 1), 1) if len(acc_list_all) > mid else first_half_avg
@@ -52,6 +58,8 @@ def calculate_learning_streak(all_attempts):
     """
     Counts consecutive active calendar days with game attempts up to today.
     """
+    # --- Active Learning Streak Algorithm ---
+    # Traverses backward day-by-day from today to count unbroken consecutive practice days
     active_dates = set(all_attempts.dates('started_at', 'day'))
     streak = 0
     check_day = date.today()
@@ -65,6 +73,8 @@ def calculate_today_activity(all_attempts):
     """
     Computes today's total questions, correct answers, and accuracy.
     """
+    # --- Daily Progress Metrics ---
+    # Filters attempts for today's date to calculate total questions attempted and daily accuracy
     today_attempts = all_attempts.filter(started_at__date=date.today())
     today_qs      = sum(a.total_questions for a in today_attempts)
     today_correct = sum(a.correct_answers for a in today_attempts)
@@ -80,6 +90,7 @@ def calculate_today_activity(all_attempts):
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 2. ACTION CARDS
+# Generates personalized recommendation cards targeting weak chapters, momentum gains, and daily goals.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def generate_action_cards(weakest, strongest, velocity_metrics, streak, flat_advisories):
@@ -87,6 +98,8 @@ def generate_action_cards(weakest, strongest, velocity_metrics, streak, flat_adv
     Generates targeted action cards for weakest chapter, improvement velocity,
     learning streak, mastered chapters, and PDF expansion incentives.
     """
+    # --- Dynamic Recommendation Engine ---
+    # Evaluates weakest topics, improvement velocity, and learning streaks to generate targeted action cards
     action_cards    = []
     velocity_label  = velocity_metrics['velocity_label']
     velocity_color  = velocity_metrics['velocity_color']
@@ -183,6 +196,7 @@ def generate_action_cards(weakest, strongest, velocity_metrics, streak, flat_adv
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 3. CHAPTER ADVISORIES
+# Evaluates per-chapter accuracy, applies Semi-Averages(split-half) based trend analysis, and constructs tailored advice.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def calculate_chapter_advisories(all_attempts):
@@ -213,18 +227,22 @@ def calculate_chapter_advisories(all_attempts):
         subj, title = key
         rep_pdf = chapter_pdf_map[key]
 
+        # 1. Average chapter accuracy across all attempts (rounded to 1 decimal place)
         pdf_avg        = round(sum(a.accuracy for a in pdf_attempts) / len(pdf_attempts), 1)
         attempts_count = len(pdf_attempts)
         first_acc      = round(pdf_attempts[0].accuracy, 1)
         latest_acc     = round(pdf_attempts[-1].accuracy, 1)
 
+        # --- Method of Semi-Averages (Split-Half Analysis for N >= 3) ---
+        # 1. Splits attempts into Early Half vs Recent Half to measure progress trend (Delta)
+        # 2. Delta = Recent Half Average - Early Half Average (rounded to 1 decimal place with ', 1')
         if attempts_count >= 3:
             mid_ch        = attempts_count // 2
             early_ch_avg  = sum(a.accuracy for a in pdf_attempts[:mid_ch]) / mid_ch
             recent_ch_avg = sum(a.accuracy for a in pdf_attempts[mid_ch:]) / (attempts_count - mid_ch)
-            delta         = round(recent_ch_avg - early_ch_avg, 1)
+            delta         = round(recent_ch_avg - early_ch_avg, 1)  # Delta calculation via Semi-Averages
         else:
-            delta = round(latest_acc - first_acc, 1)
+            delta = round(latest_acc - first_acc, 1)  # Fallback for N < 3: Latest attempt minus First attempt
 
         chapter_label = f"{subj} > {title[:25]}{'…' if len(title) > 25 else ''}"
 
@@ -311,6 +329,7 @@ def calculate_chapter_advisories(all_attempts):
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. SUBJECT SUMMARIES
+# Aggregates chapter-level performance into high-level subject rollups and chronological history charts.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def finalize_subject_summaries(grouped_subjects, user, game_attempt_model):
@@ -345,6 +364,7 @@ def finalize_subject_summaries(grouped_subjects, user, game_attempt_model):
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 5. SMART ADVISORY PAYLOAD
+# Assembles overall student health grades, motivational messaging, and final dashboard data payloads.
 # ─────────────────────────────────────────────────────────────────────────────
 
 def generate_smart_advisory_payload(all_attempts, overall_avg, flat_advisories, user):
@@ -352,6 +372,8 @@ def generate_smart_advisory_payload(all_attempts, overall_avg, flat_advisories, 
     Assembles overall health grade, messaging, improvement velocity,
     learning streak, and action cards.
     """
+    # --- Overall Learning Health Grade Assessment ---
+    # Categorizes overall student health grade (Excellent / Good / Fair / Needs Work) based on weighted accuracy
     total_attempts = all_attempts.count()
     total_correct  = sum(a.correct_answers for a in all_attempts)
     total_qs       = sum(a.total_questions  for a in all_attempts)

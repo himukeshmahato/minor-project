@@ -1,3 +1,7 @@
+/**
+ * @file UIManager.js
+ * @description Constructs in-game HUD displays, score/lives banners, bottom touch controls, and pause menu overlays.
+ */
 // pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
 // pyrefly: ignore [missing-import]
@@ -11,6 +15,10 @@ const CH = 1200;  // canvas height
 const CTRL_Y = CH - 80;   // 1120px — 80px from bottom
 const CTRL_R = 55;         // button radius (larger tap target for mobile)
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. IN-GAME HUD & TOUCH CONTROL BUILDER
+// Renders top HUD score/lives panel, question banner, center feedback text, and bottom mobile touch buttons
+// ─────────────────────────────────────────────────────────────────────────────
 export function setupUI(scene) {
     // ── Background grid ────────────────────────────────────────────
     const grid = scene.add.graphics({ lineStyle: { width: 1, color: 0x1f422e, alpha: 0.4 } });
@@ -113,6 +121,10 @@ export function setupUI(scene) {
     });
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. DYNAMIC CANVAS FEEDBACK ANIMATOR
+// Animates temporary glowing text feedback for correct/wrong answer catch events using Phaser Tweens
+// ─────────────────────────────────────────────────────────────────────────────
 export function showFeedback(scene, msg, color) {
     scene.feedbackText.setText(msg);
     scene.feedbackText.setColor(color === 0x10b981 ? '#10b981' : '#ef4444');

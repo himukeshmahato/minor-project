@@ -1,3 +1,7 @@
+/**
+ * @file GameScene.js
+ * @description Core Phaser Scene class managing player paddle movement, physics collision checks, and game loop updates.
+ */
 // pyrefly: ignore [missing-import]
 import { GameState } from './GameState.js';
 // pyrefly: ignore [missing-import]
@@ -22,6 +26,10 @@ export default class GameScene extends Phaser.Scene {
         super({ key: 'GameScene' });
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 1. PROCEDURAL GRAPHICS PRELOADER
+    // Generates player paddle and 4 distinct colored option block textures in memory
+    // ─────────────────────────────────────────────────────────────────────────────
     preload() {
         // Generate procedural textures — no external asset files needed
         const g = this.add.graphics();
@@ -52,6 +60,10 @@ export default class GameScene extends Phaser.Scene {
         g.destroy();
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 2. SCENE LIFECYCLE INITIALIZER
+    // Initializes Web Audio engine, player paddle sprite, keyboard/touch input listeners, and loads initial question
+    // ─────────────────────────────────────────────────────────────────────────────
     create() {
         // Initialize Web Audio and start ambient loop
         Sound.init();
@@ -79,6 +91,10 @@ export default class GameScene extends Phaser.Scene {
         loadNextQuestion(this);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 3. CORE GAME LOOP (UPDATE ENGINE)
+    // Frame-rate normalised movement, touch drag control, block falling physics, and AABB collision checks
+    // ─────────────────────────────────────────────────────────────────────────────
     update(time, delta) {
         if (GameState.gameOver || GameState.gamePaused) return;
 
@@ -114,7 +130,10 @@ export default class GameScene extends Phaser.Scene {
             op.y += op.speed * (window.GAME_SPEED || 1) * dt;
             op.textObj.y = op.y;
 
-            // Collision with player
+            // ─────────────────────────────────────────────────────────────
+            // Axis-Aligned Bounding Box (AABB) Collision Detection Algorithm
+            // Checks bounding rectangle overlap between player paddle and falling block
+            // ─────────────────────────────────────────────────────────────
             if (Phaser.Geom.Intersects.RectangleToRectangle(
                 this.player.getBounds(), op.getBounds()
             )) {

@@ -1,3 +1,9 @@
+"""
+AI Question Generation Module (`ai_generator.py`)
+
+Handles integration with Google Gemini and Groq LLM APIs to generate structured 
+MCQs with explanations and distractor options from PDF text chunks.
+"""
 import os
 import json
 import time
@@ -8,9 +14,10 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-# ─────────────────────────────────────────────
-#  Available models registry
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. AVAILABLE LLM MODELS REGISTRY
+# Maintains catalog of supported Gemini, Groq, and Mistral model providers
+# ─────────────────────────────────────────────────────────────────────────────
 GEMINI_MODELS = [
     {"id": "gemini-2.5-flash", "name": "Gemini 2.5 Flash", "provider": "gemini"},
     {"id": "gemini-2.0-flash", "name": "Gemini 2.0 Flash", "provider": "gemini"},
@@ -48,9 +55,10 @@ def get_available_models():
     return available
 
 
-# ─────────────────────────────────────────────
-#  Shared prompt builder
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. SHARED PROMPT BUILDER
+# Constructs JSON schema prompt requesting structured MCQs with distractors
+# ─────────────────────────────────────────────────────────────────────────────
 def _build_prompt(text_chunk: str, number_of_questions: int) -> str:
     return f"""You are an educational quiz generator.
 Generate exactly {number_of_questions} multiple-choice questions from the study note below.
@@ -77,9 +85,10 @@ STUDY NOTE:
 """
 
 
-# ─────────────────────────────────────────────
-#  Gemini provider — single model attempt
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. GEMINI PROVIDER API ENGINE
+# Executes text generation request using Google Gemini 2.5/2.0 Flash APIs with retry backoff
+# ─────────────────────────────────────────────────────────────────────────────
 def _try_gemini_model(model_id: str, prompt: str) -> list | None:
     """Try a single Gemini model. Returns list of questions or None."""
     try:
@@ -144,9 +153,10 @@ def _try_gemini_model(model_id: str, prompt: str) -> list | None:
     return None
 
 
-# ─────────────────────────────────────────────
-#  Groq provider — single model attempt
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. GROQ PROVIDER API ENGINE
+# Executes text generation request using Groq Cloud Llama 3.3/3.1 high-speed models
+# ─────────────────────────────────────────────────────────────────────────────
 def _try_groq_model(model_id: str, prompt: str) -> list | None:
     """Try a single Groq model. Returns list of questions or None."""
     groq_key = os.getenv("groq_api") or os.getenv("GROQ_API_KEY")
@@ -200,9 +210,10 @@ def _try_groq_model(model_id: str, prompt: str) -> list | None:
     return None
 
 
-# ─────────────────────────────────────────────
-#  Mistral provider — single model attempt
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. MISTRAL PROVIDER API ENGINE
+# Executes text generation request using Mistral AI REST API with JSON output formatting
+# ─────────────────────────────────────────────────────────────────────────────
 def _try_mistral_model(model_id: str, prompt: str) -> list | None:
     """Try a single Mistral model. Returns list of questions or None."""
     api_key = os.getenv("MISTRAL_API_KEY")
@@ -267,9 +278,10 @@ def _try_mistral_model(model_id: str, prompt: str) -> list | None:
     return None
 
 
-# ─────────────────────────────────────────────
-#  Try a single model by ID (any provider)
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 6. PROVIDER DISPATCH ROUTER
+# Routes single model ID execution to appropriate provider adapter (Gemini, Groq, or Mistral)
+# ─────────────────────────────────────────────────────────────────────────────
 def _try_model(model_id: str, prompt: str) -> list | None:
     """Try a specific model by its ID. Returns list of questions or None."""
     # Find model info
@@ -287,9 +299,10 @@ def _try_model(model_id: str, prompt: str) -> list | None:
     return None
 
 
-# ─────────────────────────────────────────────
-#  Public entry point
-# ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. UNIFIED CASCADE FALLBACK DISPATCHER
+# Tries primary selected model and automatically falls back to secondary LLMs on quota/rate limit errors
+# ─────────────────────────────────────────────────────────────────────────────
 def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5, preferred_model: str = "auto") -> dict:
     """
     Generate questions from a text chunk.

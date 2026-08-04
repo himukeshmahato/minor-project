@@ -1,3 +1,6 @@
+"""
+URL routing configuration for game execution, API endpoints, results, and dashboard.
+"""
 # pyrefly: ignore [missing-import]
 from django.urls import path
 from .game_play import play_game, get_questions, submit_score, show_result

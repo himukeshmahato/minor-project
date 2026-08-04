@@ -1,6 +1,14 @@
+/**
+ * @file GameController.js
+ * @description Orchestrates game session lifecycle including pause/resume, session termination, and score submission.
+ */
 import { GameState } from './GameState.js';
 import { Sound } from './SoundEngine.js';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. GAME PAUSE & RESUME CONTROLLER
+// Toggles global game pause state, sound engine audio state, and UI overlay visibility
+// ─────────────────────────────────────────────────────────────────────────────
 export function togglePause(scene) {
     GameState.gamePaused = !GameState.gamePaused;
     if (GameState.gamePaused) {
@@ -16,6 +24,10 @@ export function togglePause(scene) {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. GAME SESSION TERMINATION & RESULTS SUBMISSION PIPELINE
+// Calculates final accuracy, cleans up canvas assets, and posts score metrics to Django backend
+// ─────────────────────────────────────────────────────────────────────────────
 export function endGame(scene) {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     Sound.stopGameplayMusic();

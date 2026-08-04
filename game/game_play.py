@@ -19,6 +19,11 @@ from quiz.models import PDFDocument, Question
 from game.models import GameAttempt
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. SESSION LOBBY & QUESTION API
+# Initializes game scenes and serves serialized MCQ question data to Phaser
+# ─────────────────────────────────────────────────────────────────────────────
+
 def play_game(request, pdf_id):
     """Render game scene for a specific PDF chapter."""
     pdf_doc = get_object_or_404(PDFDocument, id=pdf_id)
@@ -57,6 +62,11 @@ def get_questions(request, pdf_id):
     return JsonResponse({'questions': questions_data, 'count': len(questions_data)})
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. SCORE SUBMISSION & ATTEMPT LOGGING
+# Validates accuracy server-side within [0.0%, 100.0%] bounds and records attempt log
+# ─────────────────────────────────────────────────────────────────────────────
+
 @csrf_exempt
 def submit_score(request):
     """
@@ -77,6 +87,7 @@ def submit_score(request):
             total_q = max(int(data.get('total_questions', 0)), correct_q, 1)
             wrong_q = max(0, total_q - correct_q)
 
+        # Calculate session accuracy bounded between 0.0% and 100.0%
         raw_accuracy = (correct_q / total_q * 100.0) if total_q > 0 else 0.0
         accuracy = min(100.0, max(0.0, round(raw_accuracy, 1)))
 
@@ -93,6 +104,11 @@ def submit_score(request):
         return JsonResponse({'status': 'success', 'attempt_id': attempt.id})
     return JsonResponse({'status': 'error', 'message': 'Invalid request method'})
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. RESULT RENDERING & EXPLANATION HYDRATION
+# Renders end-game attempt screen and fills in missing explanations from Question model
+# ─────────────────────────────────────────────────────────────────────────────
 
 def show_result(request, attempt_id):
     """

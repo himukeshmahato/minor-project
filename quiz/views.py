@@ -1,3 +1,9 @@
+"""
+Quiz Views Module (`views.py`)
+
+Handles PDF file upload processing, text extraction, asynchronous background 
+MCQ generation, user registration/authentication, and subject/chapter management.
+"""
 # pyrefly: ignore [missing-import]
 from django.shortcuts import render, redirect, get_object_or_404
 # pyrefly: ignore [missing-import]
@@ -23,6 +29,11 @@ import threading
 from django.db import connection
 # pyrefly: ignore [missing-import]
 from django.http import JsonResponse
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. ASYNCHRONOUS BACKGROUND QUESTION GENERATOR
+# Threaded worker function generating questions for remaining text chunks
+# ─────────────────────────────────────────────────────────────────────────────
 
 def _bg_generate_questions(pdf_id, chunks, preferred_model="auto"):
     """Background task to generate questions for the remaining chunks."""
@@ -65,6 +76,11 @@ def _bg_generate_questions(pdf_id, chunks, preferred_model="auto"):
                 )
     finally:
         connection.close() # Ensure DB connection is closed in thread
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. PDF UPLOAD & QUESTION GENERATION PIPELINE
+# Handles PDF upload, synchronous quick-start MCQ generation, and thread dispatching
+# ─────────────────────────────────────────────────────────────────────────────
 
 def upload_pdf(request):
     if request.method == 'POST':
@@ -166,6 +182,11 @@ def upload_pdf(request):
     })
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. USER AUTHENTICATION VIEWS
+# Handles user registration, login styling, and session logout
+# ─────────────────────────────────────────────────────────────────────────────
+
 def register_user(request):
     if request.method == 'POST':
         form = UserRegisterForm(request.POST)
@@ -195,35 +216,11 @@ def logout_user(request):
     logout(request)
     return redirect('quiz:upload')
 
-def play_game(request, pdf_id):
-    pdf_doc = get_object_or_404(PDFDocument, id=pdf_id)
-    ai_message = request.session.pop('ai_message', '')
-    return render(request, 'quiz/play.html', {'pdf_id': pdf_id, 'pdf_title': pdf_doc.title, 'ai_message': ai_message})
 
-def get_questions(request, pdf_id):
-    pdf_doc = get_object_or_404(PDFDocument, id=pdf_id)
-    questions = Question.objects.filter(pdf=pdf_doc)
-    questions_data = []
-    limit = request.GET.get('limit')
-    
-    for q in questions:
-        questions_data.append({
-            'id': q.id,
-            'question': q.question_text,
-            'options': {
-                'A': q.option_a,
-                'B': q.option_b,
-                'C': q.option_c,
-                'D': q.option_d
-            },
-            'correct_answer': q.correct_answer,
-            'explanation': q.explanation
-        })
-        
-    if limit and limit.isdigit():
-        questions_data = questions_data[:int(limit)]
-        
-    return JsonResponse({'questions': questions_data, 'count': len(questions_data)})
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. SUBJECT & CHAPTER MANAGEMENT APIs
+# REST API endpoints for renaming and deleting subjects and PDF chapters
+# ─────────────────────────────────────────────────────────────────────────────
 
 @login_required
 def api_edit_subject(request):

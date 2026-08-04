@@ -34,7 +34,10 @@ def dashboard(request):
     """
     all_attempts = GameAttempt.objects.filter(user=request.user).order_by('started_at')
 
-    # Chart data for last 10 attempts
+    # ─────────────────────────────────────────────────────────────────────────
+    # 1. ATTEMPT TIMELINE & ACCURACY METRICS
+    # Extracts recent session attempts for Chart.js timeline and computes overall average
+    # ─────────────────────────────────────────────────────────────────────────
     chart_attempts = list(all_attempts.reverse()[:10])[::-1]
     test_labels = [f"Test {i+1}" for i, _ in enumerate(chart_attempts)]
     accuracies = [round(a.accuracy, 1) for a in chart_attempts]
@@ -48,15 +51,16 @@ def dashboard(request):
         diff = latest_2[0].accuracy - latest_2[1].accuracy
         trend_str = f"{'+' if diff > 0 else ''}{round(diff, 1)}%"
 
-    # Calculate chapter advisories & history timeline
+    # ─────────────────────────────────────────────────────────────────────────
+    # 2. ADVISORY ENGINE & SUBJECT AGGREGATION
+    # Triggers split-half progress calculations, subject rollups, and smart health payload
+    # ─────────────────────────────────────────────────────────────────────────
     adv_data = calculate_chapter_advisories(all_attempts)
     
-    # Calculate subject summaries & history timeline
     grouped_subjects_list, subject_history = finalize_subject_summaries(
         adv_data['grouped_subjects'], request.user, GameAttempt
     )
 
-    # Generate dynamic Smart Advisory payload
     smart_advisory = generate_smart_advisory_payload(
         all_attempts, overall_avg, adv_data['flat_advisories'], request.user
     )

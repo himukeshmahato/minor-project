@@ -1,9 +1,16 @@
+/**
+ * @file QuestionManager.js
+ * @description Manages MCQ question loading, text sizing, and spawning of falling answer blocks with variable physics speeds.
+ */
 import { GameState } from './GameState.js';
 import { endGame } from './GameController.js';
 import { Sound } from './SoundEngine.js';
 
-const CW = 800;   // logical canvas width
-const SPAWN_Y_MIN = 250;  // start below the question panel
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. DYNAMIC QUESTION & OPTION BLOCK SPAWNER
+// Spawns 4 option blocks with random Y offsets, text wrapping, speech synthesis TTS, and dynamic question fetching
+// ─────────────────────────────────────────────────────────────────────────────
+const SPAWN_Y_MIN = 250;
 
 export function loadNextQuestion(scene) {
     GameState.isTransitioning = false;
@@ -73,10 +80,10 @@ export function loadNextQuestion(scene) {
     Phaser.Utils.Array.Shuffle(xPositions);
 
     const optionsList = [
-        { k: 'A', text: qData.options.A },
-        { k: 'B', text: qData.options.B },
-        { k: 'C', text: qData.options.C },
-        { k: 'D', text: qData.options.D },
+        { k: 'A', text: qData.options ? (qData.options.A || qData.options.a || '') : '' },
+        { k: 'B', text: qData.options ? (qData.options.B || qData.options.b || '') : '' },
+        { k: 'C', text: qData.options ? (qData.options.C || qData.options.c || '') : '' },
+        { k: 'D', text: qData.options ? (qData.options.D || qData.options.d || '') : '' },
     ];
 
     optionsList.forEach((opt, idx) => {
@@ -85,15 +92,16 @@ export function loadNextQuestion(scene) {
         block.speed    = 0.5 + Math.random() * 0.5;
         block.optionKey = opt.k;
 
+        const textStr = String(opt.text || '');
         // Dynamic text size for better readability
         let optFontSize  = '24px';
         let wrapWidth    = 175;
-        if      (opt.text.length > 70) { optFontSize = '15px'; wrapWidth = 180; }
-        else if (opt.text.length > 50) { optFontSize = '17px'; wrapWidth = 180; }
-        else if (opt.text.length > 35) { optFontSize = '19px'; wrapWidth = 175; }
-        else if (opt.text.length > 20) { optFontSize = '21px'; wrapWidth = 175; }
+        if      (textStr.length > 70) { optFontSize = '15px'; wrapWidth = 180; }
+        else if (textStr.length > 50) { optFontSize = '17px'; wrapWidth = 180; }
+        else if (textStr.length > 35) { optFontSize = '19px'; wrapWidth = 175; }
+        else if (textStr.length > 20) { optFontSize = '21px'; wrapWidth = 175; }
 
-        const txt = scene.add.text(xPositions[idx], block.y, `${opt.k}. ${opt.text}`, {
+        const txt = scene.add.text(xPositions[idx], block.y, `${opt.k}. ${textStr}`, {
             fontSize:  optFontSize,
             fill:      '#ffffff',
             fontFamily: 'Outfit',

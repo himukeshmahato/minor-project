@@ -1,5 +1,13 @@
+/**
+ * @file SoundEngine.js
+ * @description Web Audio API synthesis engine for decoding base64 WAV buffers, crossfading background music, and triggering SFX.
+ */
 import { AudioData } from './audio_data.js';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. WEB AUDIO API SYNTHESIS ENGINE
+// Decodes base64 WAV buffers, handles gain node routing, SFX playback, and music loops
+// ─────────────────────────────────────────────────────────────────────────────
 export class SoundEngine {
     constructor() {
         this.ctx = null;
@@ -10,6 +18,10 @@ export class SoundEngine {
         this.bgSource = null;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 2. AUDIO CONTEXT INITIALIZATION & BASE64 WAV DECODER
+    // Decodes embedded base64 Data URIs into Web Audio API AudioBuffers
+    // ─────────────────────────────────────────────────────────────────────────────
     init() {
         if (this.initialized) return;
         try {
@@ -46,6 +58,10 @@ export class SoundEngine {
             .catch(err => console.error("Error decoding audio", key, err));
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 3. LOW-LEVEL AUDIO BUFFER PLAYBACK ENGINE
+    // Creates BufferSourceNode & GainNode instances connected to master output
+    // ─────────────────────────────────────────────────────────────────────────────
     _ensure() {
         if (!this.initialized) this.init();
         if (!this.ctx || this.muted) return false;
@@ -69,6 +85,10 @@ export class SoundEngine {
         return { src, gain };
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 4. BACKGROUND MUSIC & CROSSFADE CONTROLLER
+    // Handles linear gain ramps, smooth track transitions, and pause/resume fading
+    // ─────────────────────────────────────────────────────────────────────────────
     startLobbyMusic() {
         this._crossfade('lobby', 0.8);
     }
@@ -134,6 +154,10 @@ export class SoundEngine {
         this.bgSource.gain.gain.linearRampToValueAtTime(0.8, this.ctx.currentTime + 0.3);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 5. GAMEPLAY SOUND EFFECTS (SFX) TRIGGERS
+    // Convenience helper methods for catch, miss, correct, wrong, and UI sound effects
+    // ─────────────────────────────────────────────────────────────────────────────
     playCorrect() { this._play('correct', 0.8); }
     playWrong() { this._play('wrong', 0.8); }
     playBlockCatch() { this._play('catch', 0.7); }
@@ -147,6 +171,10 @@ export class SoundEngine {
     playStreak() { this._play('correct', 0.8); }
     playLobbyIntro() { this._play('ui', 0.6); }
 
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 6. MASTER VOLUME & MUTE CONTROLS
+    // Adjusts master gain node level or mutes all audio streams
+    // ─────────────────────────────────────────────────────────────────────────────
     setMasterVolume(v) { if (this.masterGain) this.masterGain.gain.value = Math.max(0, Math.min(1, v)); }
     mute()   { this.muted = true;  if (this.masterGain) this.masterGain.gain.value = 0; }
     unmute() { this.muted = false; if (this.masterGain) this.masterGain.gain.value = 0.7; }
