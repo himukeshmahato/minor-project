@@ -163,9 +163,9 @@ def send_otp(request):
             [email],
             fail_silently=False,
         )
-    except (OSError, ValueError):
+    except (OSError, ValueError) as e:
         return JsonResponse(
-            {"ok": False, "error": "Code email could not send. Try again."}, status=502
+            {"ok": False, "error": f"Code email could not send: {type(e).__name__}: {e}"}, status=502
         )
     request.session["otp_email"] = email
     request.session["otp_hash"] = hashlib.sha256(f"{email}:{code}".encode()).hexdigest()
