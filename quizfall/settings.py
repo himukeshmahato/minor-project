@@ -148,3 +148,4 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://xulcsqdgataxhtcuxkpt.supabase.co')
 SUPABASE_ANON_KEY = os.environ.get('SUPABASE_ANON_KEY', 'sb_publishable_WtZJ_dy5_z8yNtuRwDAyNQ_b5EdF1Xh')
 MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1, 'quiz.sso_middleware.PortfolioSSOMiddleware')
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
