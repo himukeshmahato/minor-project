@@ -60,7 +60,7 @@ let s=30;resendBtn.disabled=true;clearInterval(timer);
 timer=setInterval(()=>{resendBtn.textContent='Resend code in '+s+'s';if(--s<0){clearInterval(timer);resendBtn.disabled=false;resendBtn.textContent='Resend code'}},1000);
 }catch(e){show(e.message)}sendBtn.disabled=false;sendBtn.textContent='Send OTP code'}
 forgotLink.onclick=()=>{tabOtp.click();show('Enter email, send code, then set new password.',true);otpEmail.focus()};
-sendBtn.onclick=sendCode;reforgotLink.onclick=()=>{tabOtp.click();show('Enter email, send code, then set new password.',true);otpEmail.focus()};
+resendBtn.onclick=sendCode;//forgotLink.onclick=()=>{tabOtp.click();show('Enter email, send code, then set new password.',true);otpEmail.focus()};
 sendBtn.onclick=sendCode;
 verifyBtn.onclick=async()=>{const code=boxes.map(b=>b.value).join('');if(code.length<6)return show('Enter full 6-digit code.');
 verifyBtn.disabled=true;verifyBtn.textContent='Checking...';
