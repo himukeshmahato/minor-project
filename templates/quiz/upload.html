@@ -14,7 +14,7 @@
             <span>⚠️</span> <strong>Error:</strong> {{ error }}
         </div>
         {% endif %}
-        <form method="post" enctype="multipart/form-data" onsubmit="showLoading()">
+        <form method="post" enctype="multipart/form-data" id="upload-form">
             {% csrf_token %}
             
             <div class="form-group" style="margin-bottom: 0.8rem;">
@@ -33,6 +33,27 @@
                 </div>
             </div>
 
+            <!-- Visitor API credentials -->
+            <fieldset style="border: 1px solid var(--border-color); border-radius: 10px; padding: 0.85rem; margin: 0.8rem 0 1rem;">
+                <legend style="font-size: 0.9rem; font-weight: 600;">Your AI API keys</legend>
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 0.75rem;">
+                    Enter at least one key. We use your key and the uploaded note to generate questions with that provider. Keys are not saved to your account, database, or browser storage.
+                </p>
+                <div class="form-group" style="margin-bottom: 0.65rem;">
+                    <label for="gemini_api_key">Gemini API key</label>
+                    <input class="form-input" type="password" id="gemini_api_key" name="gemini_api_key" placeholder="Your Gemini key" autocomplete="off" spellcheck="false" maxlength="1024">
+                </div>
+                <div class="form-group" style="margin-bottom: 0.65rem;">
+                    <label for="groq_api_key">Groq API key</label>
+                    <input class="form-input" type="password" id="groq_api_key" name="groq_api_key" placeholder="Your Groq key" autocomplete="off" spellcheck="false" maxlength="1024">
+                </div>
+                <div class="form-group" style="margin-bottom: 0.25rem;">
+                    <label for="mistral_api_key">Mistral API key</label>
+                    <input class="form-input" type="password" id="mistral_api_key" name="mistral_api_key" placeholder="Your Mistral key" autocomplete="off" spellcheck="false" maxlength="1024">
+                </div>
+                <p id="api-key-error" role="alert" style="color:#f87171; font-size:0.8rem;" hidden>Enter at least one API key to continue.</p>
+            </fieldset>
+
             <!-- LLM Model Selector -->
             <div class="form-group" style="margin-bottom: 0.8rem;">
                 <label for="llm_model" style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; margin-bottom: 0.3rem;">
@@ -44,28 +65,28 @@
                         <optgroup label="Gemini Models">
                         {% for model in available_models %}
                             {% if model.provider == "gemini" %}
-                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            <option value="{{ model.id }}" data-provider="{{ model.provider }}">{{ model.name }}</option>
                             {% endif %}
                         {% endfor %}
                         </optgroup>
                         <optgroup label="Groq Models">
                         {% for model in available_models %}
                             {% if model.provider == "groq" %}
-                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            <option value="{{ model.id }}" data-provider="{{ model.provider }}">{{ model.name }}</option>
                             {% endif %}
                         {% endfor %}
                         </optgroup>
                         <optgroup label="Mistral Models">
                         {% for model in available_models %}
                             {% if model.provider == "mistral" %}
-                            <option value="{{ model.id }}">{{ model.name }}</option>
+                            <option value="{{ model.id }}" data-provider="{{ model.provider }}">{{ model.name }}</option>
                             {% endif %}
                         {% endfor %}
                         </optgroup>
                     {% endif %}
                 </select>
                 <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; font-style: italic;">
-                    If the selected model fails, it will auto-switch to the next available model.
+                    Only models whose provider key you enter are available. If a model fails, another configured model may be tried.
                 </p>
             </div>
 
@@ -100,13 +121,31 @@
         });
     }
 
-    // Intercept form submission to show loading spinner
-    const uploadForm = document.querySelector('form');
-    if (uploadForm) {
-        uploadForm.addEventListener('submit', function() {
-            showLoading();
-            // Let the browser handle the actual form submission normally
-        });
+    const uploadForm = document.getElementById('upload-form');
+    const modelSelect = document.getElementById('llm_model');
+    const providerInputs = {
+        gemini: document.getElementById('gemini_api_key'),
+        groq: document.getElementById('groq_api_key'),
+        mistral: document.getElementById('mistral_api_key')
+    };
+    const keyError = document.getElementById('api-key-error');
+    function updateModels() {
+        for (const option of modelSelect.querySelectorAll('option[data-provider]')) {
+            option.disabled = !providerInputs[option.dataset.provider].value.trim();
+        }
+        if (modelSelect.selectedOptions[0]?.disabled) modelSelect.value = 'auto';
+        if (Object.values(providerInputs).some(input => input.value.trim())) keyError.hidden = true;
     }
+    Object.values(providerInputs).forEach(input => input.addEventListener('input', updateModels));
+    updateModels();
+    uploadForm.addEventListener('submit', function(event) {
+        if (!Object.values(providerInputs).some(input => input.value.trim())) {
+            event.preventDefault();
+            keyError.hidden = false;
+            providerInputs.gemini.focus();
+            return;
+        }
+        showLoading();
+    });
 </script>
 {% endblock %}
