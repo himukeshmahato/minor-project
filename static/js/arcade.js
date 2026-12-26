@@ -14,9 +14,11 @@ const uid = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2);
 // Boot from Django's escaped JSON. Practice history and game defaults use local storage.
 const initial = JSON.parse($("#quiz-data").textContent);
+const signedIn = initial.authenticated === true;
 const session = $("#session");
 const demoKey = "quizfall-demo-v3-" + initial.account;
 function practiceHistory() {
+  if (!signedIn) return [];
   try {
     return JSON.parse(localStorage.getItem(demoKey) || "[]").filter(
       (a) => a.deckId === "demo",
@@ -41,6 +43,7 @@ let activeDeck = null,
   lastResult = null;
 
 async function post(action, body, signal) {
+  if (!signedIn) throw Error("Sign in to continue.");
   const headers = { "X-CSRFToken": session.elements.csrfmiddlewaretoken.value };
   if (!(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
@@ -62,6 +65,7 @@ async function post(action, body, signal) {
 }
 async function loadDeck(deck, signal) {
   if (deck.questions) return deck;
+  if (!signedIn) throw Error("Sign in to open your notes.");
   const response = await fetch(deck.url + "?limit=50", {
     cache: "no-store",
     signal,
@@ -86,6 +90,10 @@ async function loadDeck(deck, signal) {
   return deck;
 }
 async function replay(deck) {
+  if (!signedIn) {
+    startDemo();
+    return;
+  }
   if (!deck) {
     toast("This note is no longer available.");
     return;
@@ -96,7 +104,10 @@ async function replay(deck) {
     if (page !== currentPage) return;
     activeDeck = deck;
     pending = null;
-    settings = { ...defaultGame, count: Math.min(defaultGame.count, deck.questions.length) };
+    settings = {
+      ...defaultGame,
+      count: Math.min(defaultGame.count, deck.questions.length),
+    };
     go("config");
   } catch (e) {
     toast(e.message);
@@ -211,6 +222,10 @@ const demoDeck = {
   created: 0,
 };
 function go(page, replace = false) {
+  if (!signedIn && !["home", "game", "result"].includes(page)) {
+    page = "home";
+    replace = false;
+  }
   if (loadController) {
     loadController.abort();
     loadController = null;
@@ -280,32 +295,33 @@ $(".brand").onclick = (e) => {
   nav("home");
 };
 // Profile settings. Keep provider credentials in this page's memory only.
-const accountControl = $(".topbar .profile");
-const loginLink = accountControl.matches("a") ? accountControl : null;
-const profileButton = loginLink ? document.createElement("button") : accountControl;
-if (loginLink) {
-  profileButton.className = "profile";
-  profileButton.innerHTML = '<span class="avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg></span><span>Guest</span>';
-  loginLink.replaceWith(profileButton);
+const profileButton = $("#profile");
+if (signedIn && profileButton) {
+  profileButton.setAttribute("aria-label", "Profile and settings");
+  profileButton.setAttribute("aria-haspopup", "dialog");
+  profileButton.title = "Profile and settings";
 }
-profileButton.id = "profile";
-profileButton.setAttribute("aria-label", "Profile and settings");
-profileButton.setAttribute("aria-haspopup", "dialog");
-profileButton.title = "Profile and settings";
 const prefsKey = "quizfall-preferences-" + initial.account;
-const defaultGame = {count:10, lives:3, speed:1};
-try {
-  const saved = JSON.parse(localStorage.getItem(prefsKey) || "{}");
-  if ([10,20,30,50].includes(saved.count)) defaultGame.count = saved.count;
-  if ([3,5,7].includes(saved.lives)) defaultGame.lives = saved.lives;
-  if (Number.isFinite(saved.speed) && saved.speed >= 0.005 && saved.speed <= 2)
-    defaultGame.speed = saved.speed;
-} catch {}
-let credentials = {}, selectedModel = "auto";
+const demoSettings = Object.freeze({ count: 10, lives: 3, speed: 1 });
+const defaultGame = { ...demoSettings };
+if (signedIn)
+  try {
+    const saved = JSON.parse(localStorage.getItem(prefsKey) || "{}");
+    if ([10, 20, 30, 50].includes(saved.count)) defaultGame.count = saved.count;
+    if ([3, 5, 7].includes(saved.lives)) defaultGame.lives = saved.lives;
+    if (
+      Number.isFinite(saved.speed) &&
+      saved.speed >= 0.005 &&
+      saved.speed <= 2
+    )
+      defaultGame.speed = saved.speed;
+  } catch {}
+let credentials = {},
+  selectedModel = "auto";
 const preferences = document.createElement("dialog");
 preferences.id = "preferences";
 preferences.setAttribute("aria-labelledby", "prefs-title");
-document.body.append(preferences);
+if (signedIn) document.body.append(preferences);
 const style = document.createElement("style");
 style.textContent = `
 #preferences{box-sizing:border-box;width:min(460px,94vw);max-height:90dvh;overflow:auto;background:#10251c;color:#f3faf6;border:1px solid #355944;border-radius:20px;padding:clamp(16px,4vw,26px);margin:auto;overscroll-behavior:contain}
@@ -328,52 +344,90 @@ style.textContent = `
 #ai-shortcut span:last-child{color:#7ce1a0;font-weight:600}
 #profile .avatar{display:inline-flex;align-items:center;justify-content:center}
 `;
-document.head.append(style);
-const configuredNames = () => providers.filter(p=>credentials[p.id]).map(p=>p.name).join(", ");
+if (signedIn) document.head.append(style);
+const configuredNames = () =>
+  providers
+    .filter((p) => credentials[p.id])
+    .map((p) => p.name)
+    .join(", ");
 function updateSummary() {
   const summary = $("#ai-summary");
-  if (summary) summary.textContent = configuredNames() || "AI provider required";
+  if (summary)
+    summary.textContent = configuredNames() || "AI provider required";
 }
 function prefHeader(title) {
-  return '<div class="pref-row"><h2 id="prefs-title">'+esc(title)+'</h2><button class="pref-close" aria-label="Close settings">×</button></div>';
+  return (
+    '<div class="pref-row"><h2 id="prefs-title">' +
+    esc(title) +
+    '</h2><button class="pref-close" aria-label="Close settings">×</button></div>'
+  );
 }
 function showPreferences(markup) {
+  if (!signedIn) return;
   preferences.innerHTML = markup;
-  $(".pref-close",preferences).onclick = () => preferences.close();
+  $(".pref-close", preferences).onclick = () => preferences.close();
   if (!preferences.open) preferences.showModal();
   preferences.scrollTop = 0;
-  $(".pref-close",preferences).focus();
+  $(".pref-close", preferences).focus();
 }
-preferences.onclose = () => { if (!preferences.open) preferences.replaceChildren(); };
+preferences.onclose = () => {
+  if (!preferences.open) preferences.replaceChildren();
+};
 function openProfile() {
-  showPreferences(prefHeader(loginLink ? "Guest profile" : profileButton.lastElementChild.textContent) +
-    '<div class="pref-menu"><button id="ai-prefs"><span><strong>AI settings</strong><small>'+esc(configuredNames() || "API keys and model")+'</small></span>›</button>'+
-    '<button id="game-prefs"><span><strong>Game defaults</strong><small>'+defaultGame.count+' questions · '+defaultGame.lives+' lives · '+defaultGame.speed+'×</small></span>›</button>'+
-    '<button id="my-decks">My notes <span>›</span></button><button id="my-progress">Progress <span>›</span></button>'+
-    (loginLink ? '<a id="account-login">Sign in <span>›</span></a>' : '<button id="account-logout">Sign out</button>')+'</div>');
+  if (!signedIn || !profileButton) return;
+  showPreferences(
+    prefHeader(profileButton.lastElementChild.textContent) +
+      '<div class="pref-menu"><button id="ai-prefs"><span><strong>AI settings</strong><small>' +
+      esc(configuredNames() || "API keys and model") +
+      "</small></span>›</button>" +
+      '<button id="game-prefs"><span><strong>Game defaults</strong><small>' +
+      defaultGame.count +
+      " questions · " +
+      defaultGame.lives +
+      " lives · " +
+      defaultGame.speed +
+      "×</small></span>›</button>" +
+      '<button id="my-decks">My notes <span>›</span></button><button id="my-progress">Progress <span>›</span></button>' +
+      '<button id="account-logout">Sign out</button></div>',
+  );
   $("#ai-prefs").onclick = openAI;
   $("#game-prefs").onclick = openGameDefaults;
-  $("#my-decks").onclick = () => { preferences.close(); nav("library"); };
-  $("#my-progress").onclick = () => { preferences.close(); nav("progress"); };
-  if (loginLink) $("#account-login").href = loginLink.href;
-  else $("#account-logout").onclick = () => {
+  $("#my-decks").onclick = () => {
     preferences.close();
-    confirmDialog("Sign out of QuizFall?", "Your saved quizzes and scores will stay with your account.", "Sign out", () => session.submit());
+    nav("library");
+  };
+  $("#my-progress").onclick = () => {
+    preferences.close();
+    nav("progress");
+  };
+  $("#account-logout").onclick = () => {
+    preferences.close();
+    confirmDialog(
+      "Sign out of QuizFall?",
+      "Your saved quizzes and scores will stay with your account.",
+      "Sign out",
+      () => session.submit(),
+    );
   };
 }
-profileButton.onclick = openProfile;
-function openGameDefaults(){
-  showPreferences(prefHeader("Game defaults") +
-    '<p class="muted small">Saved on this device for future rounds.</p>'+
-    '<div class="field"><label for="pref-count">Question count</label><select id="pref-count">'+[10,20,30,50].map(n=>'<option>'+n+'</option>').join("")+'</select></div>'+
-    '<div class="field"><label for="pref-lives">Lives</label><select id="pref-lives"><option>3</option><option>5</option><option>7</option></select></div>'+
-    '<div class="field"><label for="pref-speed">Game speed · <output id="pref-rate"></output></label><input class="slider" type="range" id="pref-speed" min="0.005" max="2" step="0.005"></div>'+
-    '<div class="pref-actions"><button class="btn outline" id="prefs-back">Back</button><button class="btn primary" id="prefs-save">Save defaults</button></div>');
+if (signedIn && profileButton) profileButton.onclick = openProfile;
+function openGameDefaults() {
+  if (!signedIn) return;
+  showPreferences(
+    prefHeader("Game defaults") +
+      '<p class="muted small">Saved on this device for future rounds.</p>' +
+      '<div class="field"><label for="pref-count">Question count</label><select id="pref-count">' +
+      [10, 20, 30, 50].map((n) => "<option>" + n + "</option>").join("") +
+      "</select></div>" +
+      '<div class="field"><label for="pref-lives">Lives</label><select id="pref-lives"><option>3</option><option>5</option><option>7</option></select></div>' +
+      '<div class="field"><label for="pref-speed">Game speed · <output id="pref-rate"></output></label><input class="slider" type="range" id="pref-speed" min="0.005" max="2" step="0.005"></div>' +
+      '<div class="pref-actions"><button class="btn outline" id="prefs-back">Back</button><button class="btn primary" id="prefs-save">Save defaults</button></div>',
+  );
   $("#pref-count").value = defaultGame.count;
   $("#pref-lives").value = defaultGame.lives;
   const speed = $("#pref-speed");
   speed.value = defaultGame.speed;
-  speed.oninput = () => $("#pref-rate").textContent = speed.value+"×";
+  speed.oninput = () => ($("#pref-rate").textContent = speed.value + "×");
   speed.oninput();
   $("#prefs-back").onclick = openProfile;
   $("#prefs-save").onclick = () => {
@@ -384,55 +438,60 @@ function openGameDefaults(){
     try {
       localStorage.setItem(prefsKey, JSON.stringify(defaultGame));
       toast("Game defaults saved for future rounds.");
-    } catch { toast("Defaults applied for this page only."); }
+    } catch {
+      toast("Defaults applied for this page only.");
+    }
   };
 }
-function openAI(){
-  showPreferences(prefHeader("AI settings") +
-    '<fieldset class="keys"><legend>Your AI API keys</legend><p>Only the providers you configure can receive your note. Their API charges may apply. Keys stay in memory until you clear them or reload. They are sent to QuizFall for generation only.</p>' +
-    providers
-      .map(
-        (p) =>
-          '<div class="keyrow"><label class="label" for="key-' +
-          p.id +
-          '">' +
-          p.name +
-          ' API key</label><div class="keybox"><input id="key-' +
-          p.id +
-          '" type="password" placeholder="Your ' +
-          p.name +
-          ' key" autocomplete="new-password" spellcheck="false" maxlength="512"><button type="button" data-show="' +
-          p.id +
-          '" aria-label="Show ' +
-          p.name +
-          ' key">Show</button></div></div>',
-      )
-      .join("") +
-    '</fieldset><div class="field"><label for="model">AI model</label><select id="model"><option value="auto">Auto (best available)</option>' +
-    providers
-      .map(
-        (p) =>
-          '<optgroup label="' +
-          p.name +
-          '">' +
-          p.models
-            .map(
-              ([id, label]) =>
-                '<option value="' +
-                p.id +
-                ":" +
-                id +
-                '" disabled>' +
-                label +
-                "</option>",
-            )
-            .join("") +
-          "</optgroup>",
-      )
-      .join("") +
-    '</select><span class="small muted">Models unlock when you enter their provider key.</span></div>' +
-    '<div class="pref-actions"><button class="btn outline" id="clear-api">Clear keys</button><button class="btn primary" id="use-api">Apply settings</button></div>');
-  for (const p of providers) $("#key-"+p.id).value = credentials[p.id] || "";
+function openAI() {
+  if (!signedIn) return;
+  showPreferences(
+    prefHeader("AI settings") +
+      '<fieldset class="keys"><legend>Your AI API keys</legend><p>Only the providers you configure can receive your note. Their API charges may apply. Keys stay in memory until you clear them or reload. They are sent to QuizFall for generation only.</p>' +
+      providers
+        .map(
+          (p) =>
+            '<div class="keyrow"><label class="label" for="key-' +
+            p.id +
+            '">' +
+            p.name +
+            ' API key</label><div class="keybox"><input id="key-' +
+            p.id +
+            '" type="password" placeholder="Your ' +
+            p.name +
+            ' key" autocomplete="new-password" spellcheck="false" maxlength="512"><button type="button" data-show="' +
+            p.id +
+            '" aria-label="Show ' +
+            p.name +
+            ' key">Show</button></div></div>',
+        )
+        .join("") +
+      '</fieldset><div class="field"><label for="model">AI model</label><select id="model"><option value="auto">Auto (best available)</option>' +
+      providers
+        .map(
+          (p) =>
+            '<optgroup label="' +
+            p.name +
+            '">' +
+            p.models
+              .map(
+                ([id, label]) =>
+                  '<option value="' +
+                  p.id +
+                  ":" +
+                  id +
+                  '" disabled>' +
+                  label +
+                  "</option>",
+              )
+              .join("") +
+            "</optgroup>",
+        )
+        .join("") +
+      '</select><span class="small muted">Models unlock when you enter their provider key.</span></div>' +
+      '<div class="pref-actions"><button class="btn outline" id="clear-api">Clear keys</button><button class="btn primary" id="use-api">Apply settings</button></div>',
+  );
+  for (const p of providers) $("#key-" + p.id).value = credentials[p.id] || "";
   providers.forEach((p) => {
     $("#key-" + p.id).oninput = updateModels;
   });
@@ -464,18 +523,27 @@ function openAI(){
     selectedModel = model;
     updateSummary();
     preferences.close();
-    toast(configuredNames() ? "AI settings applied for this page." : "API keys cleared.");
+    toast(
+      configuredNames()
+        ? "AI settings applied for this page."
+        : "API keys cleared.",
+    );
   }
   $("#clear-api").onclick = () => applyKeys({}, "auto");
   $("#use-api").onclick = () => {
     updateModels();
-    applyKeys(Object.fromEntries(providers.map(p=>[p.id, $("#key-"+p.id).value.trim()])), $("#model").value);
+    applyKeys(
+      Object.fromEntries(
+        providers.map((p) => [p.id, $("#key-" + p.id).value.trim()]),
+      ),
+      $("#model").value,
+    );
   };
 }
 window.addEventListener("pagehide", () => {
   credentials = {};
   selectedModel = "auto";
-  preferences.close();
+  if (preferences.open) preferences.close();
   preferences.replaceChildren();
   updateSummary();
 });
@@ -484,8 +552,49 @@ window.addEventListener("hashchange", () => {
   if (["home", "library", "progress"].includes(p) && p !== currentPage) nav(p);
 });
 // Upload and configuration
+function startDemo() {
+  pending = null;
+  activeDeck = demoDeck;
+  settings = signedIn ? { ...defaultGame } : { ...demoSettings };
+  go(signedIn ? "config" : "game");
+}
+function guestHome() {
+  app.innerHTML = `
+    <div class="wrap">
+      <section class="hero">
+        <h1>Learn by <span class="gold">playing.</span></h1>
+        <p>Try QuizFall's falling-answer game. Sign in to create games from your own study notes.</p>
+      </section>
+      <div class="config" style="margin-inline:auto">
+        <section class="panel demo">
+          <div class="demo-art" aria-hidden="true">
+            <div class="demo-art-header"><span>SCORE 40</span><span class="gold">♥ ♥ ♥</span></div>
+            <div class="demo-question">Which service resolves domain names?</div>
+            <span class="floating" style="left:6%;top:44%">A. FTP</span>
+            <span class="floating" style="left:31%;top:60%">B. DNS</span>
+            <span class="floating" style="left:60%;top:37%">C. SSH</span>
+            <span class="floating" style="right:4%;top:64%">D. HTTP</span>
+            <div class="demo-basket"></div>
+          </div>
+          <div class="demo-content">
+            <h2>Demo test</h2>
+            <p>10 sample questions · 3 lives · No API key required.</p>
+            <button class="btn primary wide" id="demo-play">Play demo</button>
+          </div>
+        </section>
+        <div class="how">
+          <div class="how-item"><span class="how-icon">↔</span><div><strong>Catch the correct answers</strong>Move the basket using the arrow keys or on-screen controls.</div></div>
+        </div>
+      </div>
+    </div>`;
+  $("#demo-play").onclick = startDemo;
+}
 function home() {
   activeDeck = null;
+  if (!signedIn) {
+    guestHome();
+    return;
+  }
   app.innerHTML =
     '<div class="wrap"><section class="hero"><h1>Turn your notes into a <span class="gold">game.</span></h1><p>Upload a PDF or image, generate questions with your AI provider, and catch the right answers to learn as you play.</p></section><div class="layout"><section class="panel"><div class="section-title"><h2>Create a new game</h2></div><form id="upload-form"><div class="field"><label for="title">Document title</label><input id="title" placeholder="e.g. Chapter 1 — Distributed Systems" maxlength="120" required></div><div class="field"><label for="file">Study note</label><label class="upload" id="drop"><span class="upload-icon">PDF</span><span class="filename" id="filename">Choose a PDF or image</span><span class="muted small">PDF, PNG, JPEG or WebP · up to 8 MB</span><input id="file" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" required aria-label="Choose a PDF or image"></label></div><button type="button" id="ai-shortcut"><span id="ai-summary"></span><span>AI settings ›</span></button><div id="error" aria-live="polite"></div><button type="submit" class="btn primary wide">Configure &amp; Play</button></form></section><aside><section class="panel demo"><div class="demo-art" aria-hidden="true"><div class="demo-art-header"><span>SCORE  40</span><span class="gold">♥ ♥ ♥</span></div><div class="demo-question">Which service resolves domain names?</div><span class="floating" style="left:6%;top:44%">A. FTP</span><span class="floating" style="left:31%;top:60%">B. DNS</span><span class="floating" style="left:60%;top:37%">C. SSH</span><span class="floating" style="right:4%;top:64%">D. HTTP</span><div class="demo-basket"></div></div><div class="demo-content"><h2>Try a practice round</h2><p>10 sample questions about distributed and cloud computing. No PDF or API key required.</p><button class="btn outline wide" id="demo-play">Play demo</button></div></section><div class="how"><div class="how-item"><span class="how-icon">↔</span><div><strong>Catch the right answer</strong>Move the basket with arrow keys or touch controls.</div></div><div class="how-item"><span class="how-icon">♥</span><div><strong>Make every life count</strong>Wrong answers and missed blocks cost a life.</div></div><div class="how-item"><span class="how-icon">✓</span><div><strong>Learn from your mistakes</strong>Review explanations and track revision progress.</div></div></div></aside></div></div>';
   $("#ai-shortcut").onclick = openAI;
@@ -554,20 +663,18 @@ function home() {
     pending = {
       title: $("#title").value.trim(),
       file,
-
     };
     activeDeck = null;
     settings = { ...defaultGame };
     go("config");
   };
-  $("#demo-play").onclick = () => {
-    pending = null;
-    activeDeck = demoDeck;
-    settings = { ...defaultGame };
-    go("config");
-  };
+  $("#demo-play").onclick = startDemo;
 }
 function config() {
+  if (!signedIn) {
+    go("home");
+    return;
+  }
   const title = activeDeck?.title || pending?.title || "Practice";
   const available = activeDeck?.questions.length;
   if (!pending && !activeDeck) {
@@ -657,6 +764,7 @@ function config() {
   $("#launch").onclick = () => (pending ? generate() : go("game"));
 }
 async function generate() {
+  if (!signedIn) return go("home");
   if (!pending) return;
   if (!configuredNames()) return openAI();
   const job = pending;
@@ -711,6 +819,7 @@ async function generate() {
   }
 }
 function library() {
+  if (!signedIn) return go("home");
   app.innerHTML =
     '<div class="wrap"><div class="heading-row"><div><h1>My <span class="gold">notes</span></h1><p class="muted">Replay your saved questions without using another API key.</p></div><button class="btn primary" id="new-note">New note</button></div><div id="decks">' +
     (data.decks.length
@@ -779,6 +888,7 @@ function shuffle(items) {
   return a;
 }
 function gameScreen() {
+  if (!signedIn && activeDeck !== demoDeck) return go("home");
   if (!activeDeck?.questions?.length) {
     go("home");
     return;
@@ -809,11 +919,15 @@ function gameScreen() {
     game.questions.length +
     '</strong></div><div><span class="hud-label">LIVES</span><span class="hearts" id="hearts">' +
     "♥".repeat(game.lives) +
-    '</span></div></div><div class="question-panel" id="question"></div><div class="arena" id="arena" aria-label="Falling answer game"><div class="lane" style="left:0"></div><div class="lane" style="left:25%"></div><div class="lane" style="left:50%"></div><div class="lane" style="left:75%"></div><div class="floor"></div><div class="basket" id="basket" role="img" aria-label="Player basket"></div><div class="feedback hidden" id="feedback" aria-live="polite"></div></div><div class="game-controls"><button class="btn secondary" id="left" aria-label="Move left">◀ &nbsp; Left</button><button class="btn secondary pause" id="pause">Ⅱ &nbsp; Pause</button><button class="btn secondary" id="right" aria-label="Move right">Right &nbsp; ▶</button></div><div class="live-speed"><label for="live-speed">Game speed</label><input class="slider" id="live-speed" type="range" min="0.005" max="2" step="0.005" value="' +
-    game.speed +
-    '"><output id="live-speed-value">' +
-    game.speed.toFixed(2) +
-    'x</output></div><p class="game-hint">Use ← → or A / D to move. Press Space or P to pause. Tap a lane to position the basket.</p></div>';
+    '</span></div></div><div class="question-panel" id="question"></div><div class="arena" id="arena" aria-label="Falling answer game"><div class="lane" style="left:0"></div><div class="lane" style="left:25%"></div><div class="lane" style="left:50%"></div><div class="lane" style="left:75%"></div><div class="floor"></div><div class="basket" id="basket" role="img" aria-label="Player basket"></div><div class="feedback hidden" id="feedback" aria-live="polite"></div></div><div class="game-controls"><button class="btn secondary" id="left" aria-label="Move left">◀ &nbsp; Left</button><button class="btn secondary pause" id="pause">Ⅱ &nbsp; Pause</button><button class="btn secondary" id="right" aria-label="Move right">Right &nbsp; ▶</button></div>' +
+    (signedIn
+      ? '<div class="live-speed"><label for="live-speed">Game speed</label><input class="slider" id="live-speed" type="range" min="0.005" max="2" step="0.005" value="' +
+        game.speed +
+        '"><output id="live-speed-value">' +
+        game.speed.toFixed(2) +
+        "x</output></div>"
+      : "") +
+    '<p class="game-hint">Use ← → or A / D to move. Press Space or P to pause. Tap a lane to position the basket.</p></div>';
   game.arena = $("#arena");
   game.feedback = $("#feedback");
   $("#quit").onclick = () => {
@@ -826,13 +940,14 @@ function gameScreen() {
     );
   };
   $("#pause").onclick = () => pauseGame(!game.paused);
-  $("#live-speed").oninput = (e) => {
-    if (game) {
-      game.speed = Number(e.target.value);
-      settings.speed = game.speed;
-      $("#live-speed-value").textContent = game.speed.toFixed(2) + "x";
-    }
-  };
+  if (signedIn)
+    $("#live-speed").oninput = (e) => {
+      if (game) {
+        game.speed = Number(e.target.value);
+        settings.speed = game.speed;
+        $("#live-speed-value").textContent = game.speed.toFixed(2) + "x";
+      }
+    };
   function control(id, dir) {
     const el = $(id);
     el.onpointerdown = (e) => {
@@ -1082,6 +1197,10 @@ function finishGame() {
     created: Date.now(),
     lives: g.lives,
   };
+  if (!signedIn) {
+    go("result");
+    return;
+  }
   const attempt = lastResult;
   data.attempts.unshift(attempt);
   if (activeDeck.id === "demo") {
@@ -1139,7 +1258,9 @@ function result() {
     (r.attempted < r.total
       ? " · " + (r.total - r.attempted) + " not reached"
       : "") +
-    '</p><div class="result-actions"><button class="btn primary" id="retest">Re-test</button><button class="btn secondary" id="review">Review answers</button><button class="btn outline" id="new-doc">New document</button></div></section><section class="review hidden" id="review-section"><h2>Test review</h2>' +
+    '</p><div class="result-actions"><button class="btn primary" id="retest">Re-test</button><button class="btn secondary" id="review">Review answers</button><button class="btn outline" id="new-doc">' +
+    (signedIn ? "New document" : "Back to demo") +
+    '</button></div></section><section class="review hidden" id="review-section"><h2>Test review</h2>' +
     r.logs
       .map(
         (l, i) =>
@@ -1185,6 +1306,7 @@ const dayKey = (t) => {
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 };
 function progress() {
+  if (!signedIn) return go("home");
   const attempts = data.attempts;
   if (!attempts.length) {
     app.innerHTML =
