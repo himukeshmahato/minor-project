@@ -445,7 +445,7 @@ function openAI(){
     }
     if (select.selectedOptions[0]?.disabled) select.value = "auto";
   }
-  $("[data-show]").forEach(
+  $$("[data-show]").forEach(
     (b) =>
       (b.onclick = () => {
         const el = $("#key-" + b.dataset.show);
