@@ -16,9 +16,11 @@
       <span>Quiz<span class="green">Fall</span></span>
     </a>
     <nav aria-label="Main navigation">
-      <button data-page="home" class="nav active">Play</button>
+      <button data-page="home" class="nav active">{% if user.is_authenticated %}Play{% else %}Demo{% endif %}</button>
+      {% if user.is_authenticated %}
       <button data-page="library" class="nav">My notes</button>
       <button data-page="progress" class="nav">Progress</button>
+      {% endif %}
     </nav>
     {% if user.is_authenticated %}
       <button class="profile" id="profile" aria-label="Account menu">
@@ -32,12 +34,14 @@
   <main id="app" tabindex="-1"></main>
   <dialog id="dialog"><div id="dialog-content"></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
+  {% if user.is_authenticated %}
   <form id="session" method="post" action="{% url 'quiz:logout' %}"
         data-create="{% url 'quiz:generate' %}" data-score="{% url 'quiz:score' %}"
         data-remove="{% url 'quiz:remove' %}" hidden>
     {% csrf_token %}
   </form>
+  {% endif %}
   {{ initial|json_script:"quiz-data" }}
-  <script type="module" src="{% static 'js/arcade.js' %}"></script>
+  <script type="module" src="{% static 'js/arcade.js' %}?v=guest-demo-1"></script>
 </body>
 </html>
