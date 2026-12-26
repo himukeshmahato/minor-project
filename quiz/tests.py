@@ -201,8 +201,7 @@ class ArcadeTests(TestCase):
         self.assertFalse(GameAttempt.objects.exists())
 
     @patch("quiz.generation.ask")
-    def test_guest_pdf_generation_and_isolation(self, ask):
-        self.client.logout()
+    def test_account_pdf_generation_and_isolation(self, ask):
         ask.return_value = json.dumps({"questions": [ROW, ROW]})
         response = self.client.post(
             reverse("quiz:generate"),
@@ -220,7 +219,7 @@ class ArcadeTests(TestCase):
         deck = response.json()["deck"]
         self.assertEqual(deck["count"], 1)
         self.assertEqual(self.client.get(deck["url"]).status_code, 200)
-        self.assertEqual(Client().get(deck["url"]).status_code, 404)
+        self.assertEqual(Client().get(deck["url"]).status_code, 401)
         self.assertFalse(PDFDocument.objects.get(pk=deck["id"]).file)
 
     @patch("quiz.generation.ask")
@@ -252,3 +251,65 @@ class ArcadeTests(TestCase):
                 422,
             )
         self.assertEqual(PDFDocument.objects.count(), 1)
+
+    @patch("quiz.generation.ask")
+    def test_guest_only_sees_demo_and_cannot_generate(self, ask):
+        self.client.logout()
+        session = self.client.session
+        session["owned_pdf_ids"] = [self.pdf.pk]
+        session.save()
+        page = self.client.get(reverse("quiz:upload"))
+        self.assertEqual(page.context["initial"]["decks"], [])
+        self.assertEqual(page.context["initial"]["attempts"], [])
+        self.assertEqual(page.context["initial"]["models"], [])
+        self.assertFalse(page.context["initial"]["authenticated"])
+        self.assertContains(page, "Sign in")
+        self.assertNotContains(page, 'data-page="library"')
+        self.assertNotContains(page, 'data-page="progress"')
+        self.assertNotContains(page, 'id="profile"')
+        self.assertNotContains(page, 'id="session"')
+        fields = {
+            "title": "Guest note",
+            "file": sample_file(),
+            "gemini_api_key": "dummy-key",
+        }
+        result = self.client.post(reverse("quiz:generate"), fields)
+        self.assertEqual(result.status_code, 401)
+        self.assertRedirects(
+            self.client.post(reverse("quiz:upload"), {"title": "Guest note"}),
+            reverse("quiz:login"),
+        )
+        ask.assert_not_called()
+        self.assertEqual(PDFDocument.objects.count(), 1)
+
+    def test_guest_private_game_endpoints_rejected_even_with_old_session(self):
+        self.pdf.user = None
+        self.pdf.save()
+        self.client.logout()
+        session = self.client.session
+        session["owned_pdf_ids"] = [self.pdf.pk]
+        session.save()
+        self.assertEqual(
+            self.client.get(reverse("quiz:play", args=[self.pdf.pk])).status_code, 302
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("quiz:get_questions", args=[self.pdf.pk])
+            ).status_code,
+            401,
+        )
+        self.assertEqual(self.submit(self.result).status_code, 401)
+        self.assertEqual(
+            self.client.post(reverse("quiz:remove"), {"id": self.pdf.pk}).status_code,
+            401,
+        )
+        self.assertTrue(PDFDocument.objects.filter(pk=self.pdf.pk).exists())
+        self.assertFalse(GameAttempt.objects.exists())
+
+    def test_signed_in_page_retains_profile_and_private_navigation(self):
+        page = self.client.get(reverse("quiz:upload"))
+        self.assertTrue(page.context["initial"]["authenticated"])
+        self.assertTrue(page.context["initial"]["models"])
+        self.assertContains(page, 'id="profile"')
+        self.assertContains(page, 'data-page="library"')
+        self.assertContains(page, 'data-page="progress"')
