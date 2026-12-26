@@ -12,7 +12,7 @@ const esc = (s = "") =>
 const uid = () =>
   crypto.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2);
-// Boot from Django's escaped JSON. Only practice rounds use local storage.
+// Boot from Django's escaped JSON. Practice history and game defaults use local storage.
 const initial = JSON.parse($("#quiz-data").textContent);
 const session = $("#session");
 const demoKey = "quizfall-demo-v3-" + initial.account;
@@ -96,11 +96,7 @@ async function replay(deck) {
     if (page !== currentPage) return;
     activeDeck = deck;
     pending = null;
-    settings = {
-      count: Math.min(10, deck.questions.length),
-      lives: 3,
-      speed: 1,
-    };
+    settings = { ...defaultGame, count: Math.min(defaultGame.count, deck.questions.length) };
     go("config");
   } catch (e) {
     toast(e.message);
@@ -283,23 +279,117 @@ $(".brand").onclick = (e) => {
   e.preventDefault();
   nav("home");
 };
-if ($("#profile"))
-  $("#profile").onclick = () =>
-    confirmDialog(
-      "Sign out of QuizFall?",
-      "Your saved quizzes and scores will stay with your account.",
-      "Sign out",
-      () => session.submit(),
-    );
-window.addEventListener("hashchange", () => {
-  const p = location.hash.slice(1);
-  if (["home", "library", "progress"].includes(p) && p !== currentPage) nav(p);
-});
-// Upload and configuration
-function home() {
-  activeDeck = null;
-  app.innerHTML =
-    '<div class="wrap"><section class="hero"><h1>Turn your notes into a <span class="gold">game.</span></h1><p>Upload a PDF or image, generate questions with your AI provider, and catch the right answers to learn as you play.</p></section><div class="layout"><section class="panel"><div class="section-title"><h2>Create a new game</h2></div><form id="upload-form"><div class="field"><label for="title">Document title</label><input id="title" placeholder="e.g. Chapter 1 — Distributed Systems" maxlength="120" required></div><div class="field"><label for="file">Study note</label><label class="upload" id="drop"><span class="upload-icon">PDF</span><span class="filename" id="filename">Choose a PDF or image</span><span class="muted small">PDF, PNG, JPEG or WebP · up to 8 MB</span><input id="file" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" required aria-label="Choose a PDF or image"></label></div><fieldset class="keys"><legend>Your AI API keys</legend><p>Only the providers you configure can receive your note. Their API charges may apply. Keys are used for this request only.</p>' +
+// Profile settings. Keep provider credentials in this page's memory only.
+const accountControl = $(".topbar .profile");
+const loginLink = accountControl.matches("a") ? accountControl : null;
+const profileButton = loginLink ? document.createElement("button") : accountControl;
+if (loginLink) {
+  profileButton.className = "profile";
+  profileButton.innerHTML = '<span class="avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg></span><span>Guest</span>';
+  loginLink.replaceWith(profileButton);
+}
+profileButton.id = "profile";
+profileButton.setAttribute("aria-label", "Profile and settings");
+profileButton.setAttribute("aria-haspopup", "dialog");
+profileButton.title = "Profile and settings";
+const prefsKey = "quizfall-preferences-" + initial.account;
+const defaultGame = {count:10, lives:3, speed:1};
+try {
+  const saved = JSON.parse(localStorage.getItem(prefsKey) || "{}");
+  if ([10,20,30,50].includes(saved.count)) defaultGame.count = saved.count;
+  if ([3,5,7].includes(saved.lives)) defaultGame.lives = saved.lives;
+  if (Number.isFinite(saved.speed) && saved.speed >= 0.005 && saved.speed <= 2)
+    defaultGame.speed = saved.speed;
+} catch {}
+let credentials = {}, selectedModel = "auto";
+const preferences = document.createElement("dialog");
+preferences.id = "preferences";
+preferences.setAttribute("aria-labelledby", "prefs-title");
+document.body.append(preferences);
+const style = document.createElement("style");
+style.textContent = `
+#preferences{box-sizing:border-box;width:min(460px,94vw);max-height:90dvh;overflow:auto;background:#10251c;color:#f3faf6;border:1px solid #355944;border-radius:20px;padding:clamp(16px,4vw,26px);margin:auto;overscroll-behavior:contain}
+#preferences::backdrop{background:#030d09bb;backdrop-filter:blur(4px)}
+#preferences .pref-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#preferences h2{font-size:1.3rem;margin:0;overflow-wrap:anywhere}
+#preferences .pref-menu{display:grid;gap:10px;margin-top:20px}
+#preferences .pref-menu>*{display:flex;justify-content:space-between;text-decoration:none;align-items:center;text-align:left;gap:12px;padding:14px;background:#183629;color:inherit;border:1px solid #355944;border-radius:12px;font:inherit;cursor:pointer}
+#preferences .pref-menu>*:hover{border-color:#67df98}
+#preferences small{display:block;font-size:.8rem;color:#b0c5b9;margin-top:5px}
+#preferences .pref-close{background:transparent;color:inherit;border:0;font-size:1.6rem;cursor:pointer;padding:5px 10px}
+#preferences .keys{margin:14px 0;min-width:0}
+#preferences .field{margin:15px 0}
+#preferences .keybox input{min-width:0}
+#preferences .pref-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#preferences .pref-actions>*{flex:1}
+#preferences .pref-menu strong{font-size:.96rem}
+#preferences select{max-width:100%}
+#ai-shortcut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px 0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+#ai-shortcut span:last-child{color:#7ce1a0;font-weight:600}
+#profile .avatar{display:inline-flex;align-items:center;justify-content:center}
+`;
+document.head.append(style);
+const configuredNames = () => providers.filter(p=>credentials[p.id]).map(p=>p.name).join(", ");
+function updateSummary() {
+  const summary = $("#ai-summary");
+  if (summary) summary.textContent = configuredNames() || "AI provider required";
+}
+function prefHeader(title) {
+  return '<div class="pref-row"><h2 id="prefs-title">'+esc(title)+'</h2><button class="pref-close" aria-label="Close settings">×</button></div>';
+}
+function showPreferences(markup) {
+  preferences.innerHTML = markup;
+  $(".pref-close",preferences).onclick = () => preferences.close();
+  if (!preferences.open) preferences.showModal();
+  preferences.scrollTop = 0;
+  $(".pref-close",preferences).focus();
+}
+preferences.onclose = () => { if (!preferences.open) preferences.replaceChildren(); };
+function openProfile() {
+  showPreferences(prefHeader(loginLink ? "Guest profile" : profileButton.lastElementChild.textContent) +
+    '<div class="pref-menu"><button id="ai-prefs"><span><strong>AI settings</strong><small>'+esc(configuredNames() || "API keys and model")+'</small></span>›</button>'+
+    '<button id="game-prefs"><span><strong>Game defaults</strong><small>'+defaultGame.count+' questions · '+defaultGame.lives+' lives · '+defaultGame.speed+'×</small></span>›</button>'+
+    '<button id="my-decks">My notes <span>›</span></button><button id="my-progress">Progress <span>›</span></button>'+
+    (loginLink ? '<a id="account-login">Sign in <span>›</span></a>' : '<button id="account-logout">Sign out</button>')+'</div>');
+  $("#ai-prefs").onclick = openAI;
+  $("#game-prefs").onclick = openGameDefaults;
+  $("#my-decks").onclick = () => { preferences.close(); nav("library"); };
+  $("#my-progress").onclick = () => { preferences.close(); nav("progress"); };
+  if (loginLink) $("#account-login").href = loginLink.href;
+  else $("#account-logout").onclick = () => {
+    preferences.close();
+    confirmDialog("Sign out of QuizFall?", "Your saved quizzes and scores will stay with your account.", "Sign out", () => session.submit());
+  };
+}
+profileButton.onclick = openProfile;
+function openGameDefaults(){
+  showPreferences(prefHeader("Game defaults") +
+    '<p class="muted small">Saved on this device for future rounds.</p>'+
+    '<div class="field"><label for="pref-count">Question count</label><select id="pref-count">'+[10,20,30,50].map(n=>'<option>'+n+'</option>').join("")+'</select></div>'+
+    '<div class="field"><label for="pref-lives">Lives</label><select id="pref-lives"><option>3</option><option>5</option><option>7</option></select></div>'+
+    '<div class="field"><label for="pref-speed">Game speed · <output id="pref-rate"></output></label><input class="slider" type="range" id="pref-speed" min="0.005" max="2" step="0.005"></div>'+
+    '<div class="pref-actions"><button class="btn outline" id="prefs-back">Back</button><button class="btn primary" id="prefs-save">Save defaults</button></div>');
+  $("#pref-count").value = defaultGame.count;
+  $("#pref-lives").value = defaultGame.lives;
+  const speed = $("#pref-speed");
+  speed.value = defaultGame.speed;
+  speed.oninput = () => $("#pref-rate").textContent = speed.value+"×";
+  speed.oninput();
+  $("#prefs-back").onclick = openProfile;
+  $("#prefs-save").onclick = () => {
+    defaultGame.count = Number($("#pref-count").value);
+    defaultGame.lives = Number($("#pref-lives").value);
+    defaultGame.speed = Number(speed.value);
+    preferences.close();
+    try {
+      localStorage.setItem(prefsKey, JSON.stringify(defaultGame));
+      toast("Game defaults saved for future rounds.");
+    } catch { toast("Defaults applied for this page only."); }
+  };
+}
+function openAI(){
+  showPreferences(prefHeader("AI settings") +
+    '<fieldset class="keys"><legend>Your AI API keys</legend><p>Only the providers you configure can receive your note. Their API charges may apply. Keys stay in memory until you clear them or reload. They are sent to QuizFall for generation only.</p>' +
     providers
       .map(
         (p) =>
@@ -340,7 +430,66 @@ function home() {
           "</optgroup>",
       )
       .join("") +
-    '</select><span class="small muted">Models unlock when you enter their provider key.</span></div><div id="error" aria-live="polite"></div><button type="submit" class="btn primary wide">Configure &amp; Play</button></form></section><aside><section class="panel demo"><div class="demo-art" aria-hidden="true"><div class="demo-art-header"><span>SCORE  40</span><span class="gold">♥ ♥ ♥</span></div><div class="demo-question">Which service resolves domain names?</div><span class="floating" style="left:6%;top:44%">A. FTP</span><span class="floating" style="left:31%;top:60%">B. DNS</span><span class="floating" style="left:60%;top:37%">C. SSH</span><span class="floating" style="right:4%;top:64%">D. HTTP</span><div class="demo-basket"></div></div><div class="demo-content"><h2>Try a practice round</h2><p>10 sample questions about distributed and cloud computing. No PDF or API key required.</p><button class="btn outline wide" id="demo-play">Play demo</button></div></section><div class="how"><div class="how-item"><span class="how-icon">↔</span><div><strong>Catch the right answer</strong>Move the basket with arrow keys or touch controls.</div></div><div class="how-item"><span class="how-icon">♥</span><div><strong>Make every life count</strong>Wrong answers and missed blocks cost a life.</div></div><div class="how-item"><span class="how-icon">✓</span><div><strong>Learn from your mistakes</strong>Review explanations and track revision progress.</div></div></div></aside></div></div>';
+    '</select><span class="small muted">Models unlock when you enter their provider key.</span></div>' +
+    '<div class="pref-actions"><button class="btn outline" id="clear-api">Clear keys</button><button class="btn primary" id="use-api">Apply settings</button></div>');
+  for (const p of providers) $("#key-"+p.id).value = credentials[p.id] || "";
+  providers.forEach((p) => {
+    $("#key-" + p.id).oninput = updateModels;
+  });
+  function updateModels() {
+    const select = $("#model");
+    for (const opt of select.options) {
+      if (opt.value === "auto") continue;
+      const pid = opt.value.split(":")[0];
+      opt.disabled = !$("#key-" + pid).value.trim();
+    }
+    if (select.selectedOptions[0]?.disabled) select.value = "auto";
+  }
+  $("[data-show]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const el = $("#key-" + b.dataset.show);
+        el.type = el.type === "password" ? "text" : "password";
+        b.textContent = el.type === "password" ? "Show" : "Hide";
+        b.setAttribute(
+          "aria-label",
+          b.textContent + " " + b.dataset.show + " key",
+        );
+      }),
+  );
+  $("#model").value = selectedModel;
+  updateModels();
+  function applyKeys(keys, model) {
+    credentials = keys;
+    selectedModel = model;
+    updateSummary();
+    preferences.close();
+    toast(configuredNames() ? "AI settings applied for this page." : "API keys cleared.");
+  }
+  $("#clear-api").onclick = () => applyKeys({}, "auto");
+  $("#use-api").onclick = () => {
+    updateModels();
+    applyKeys(Object.fromEntries(providers.map(p=>[p.id, $("#key-"+p.id).value.trim()])), $("#model").value);
+  };
+}
+window.addEventListener("pagehide", () => {
+  credentials = {};
+  selectedModel = "auto";
+  preferences.close();
+  preferences.replaceChildren();
+  updateSummary();
+});
+window.addEventListener("hashchange", () => {
+  const p = location.hash.slice(1);
+  if (["home", "library", "progress"].includes(p) && p !== currentPage) nav(p);
+});
+// Upload and configuration
+function home() {
+  activeDeck = null;
+  app.innerHTML =
+    '<div class="wrap"><section class="hero"><h1>Turn your notes into a <span class="gold">game.</span></h1><p>Upload a PDF or image, generate questions with your AI provider, and catch the right answers to learn as you play.</p></section><div class="layout"><section class="panel"><div class="section-title"><h2>Create a new game</h2></div><form id="upload-form"><div class="field"><label for="title">Document title</label><input id="title" placeholder="e.g. Chapter 1 — Distributed Systems" maxlength="120" required></div><div class="field"><label for="file">Study note</label><label class="upload" id="drop"><span class="upload-icon">PDF</span><span class="filename" id="filename">Choose a PDF or image</span><span class="muted small">PDF, PNG, JPEG or WebP · up to 8 MB</span><input id="file" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" required aria-label="Choose a PDF or image"></label></div><button type="button" id="ai-shortcut"><span id="ai-summary"></span><span>AI settings ›</span></button><div id="error" aria-live="polite"></div><button type="submit" class="btn primary wide">Configure &amp; Play</button></form></section><aside><section class="panel demo"><div class="demo-art" aria-hidden="true"><div class="demo-art-header"><span>SCORE  40</span><span class="gold">♥ ♥ ♥</span></div><div class="demo-question">Which service resolves domain names?</div><span class="floating" style="left:6%;top:44%">A. FTP</span><span class="floating" style="left:31%;top:60%">B. DNS</span><span class="floating" style="left:60%;top:37%">C. SSH</span><span class="floating" style="right:4%;top:64%">D. HTTP</span><div class="demo-basket"></div></div><div class="demo-content"><h2>Try a practice round</h2><p>10 sample questions about distributed and cloud computing. No PDF or API key required.</p><button class="btn outline wide" id="demo-play">Play demo</button></div></section><div class="how"><div class="how-item"><span class="how-icon">↔</span><div><strong>Catch the right answer</strong>Move the basket with arrow keys or touch controls.</div></div><div class="how-item"><span class="how-icon">♥</span><div><strong>Make every life count</strong>Wrong answers and missed blocks cost a life.</div></div><div class="how-item"><span class="how-icon">✓</span><div><strong>Learn from your mistakes</strong>Review explanations and track revision progress.</div></div></div></aside></div></div>';
+  $("#ai-shortcut").onclick = openAI;
+  updateSummary();
   let file = null;
   const assign = (f) => {
     if (!f) return;
@@ -371,35 +520,9 @@ function home() {
       }
     }
   };
-  providers.forEach((p) => {
-    $("#key-" + p.id).oninput = updateModels;
-  });
-  function updateModels() {
-    const select = $("#model");
-    for (const opt of select.options) {
-      if (opt.value === "auto") continue;
-      const pid = opt.value.split(":")[0];
-      opt.disabled = !$("#key-" + pid).value.trim();
-    }
-    if (select.selectedOptions[0]?.disabled) select.value = "auto";
-  }
-  $$("[data-show]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const el = $("#key-" + b.dataset.show);
-        el.type = el.type === "password" ? "text" : "password";
-        b.textContent = el.type === "password" ? "Show" : "Hide";
-        b.setAttribute(
-          "aria-label",
-          b.textContent + " " + b.dataset.show + " key",
-        );
-      }),
-  );
   $("#upload-form").onsubmit = (e) => {
     e.preventDefault();
-    const keys = Object.fromEntries(
-      providers.map((p) => [p.id, $("#key-" + p.id).value.trim()]),
-    );
+    const keys = credentials;
     const error = (s) => {
       $("#error").innerHTML = '<div class="notice error">' + esc(s) + "</div>";
     };
@@ -425,23 +548,22 @@ function home() {
       return;
     }
     if (!Object.values(keys).some(Boolean)) {
-      error("Enter at least one provider API key.");
+      openAI();
       return;
     }
     pending = {
       title: $("#title").value.trim(),
       file,
-      keys,
-      model: $("#model").value,
+
     };
     activeDeck = null;
-    settings = { count: 10, lives: 3, speed: 1 };
+    settings = { ...defaultGame };
     go("config");
   };
   $("#demo-play").onclick = () => {
     pending = null;
     activeDeck = demoDeck;
-    settings = { count: 10, lives: 3, speed: 1 };
+    settings = { ...defaultGame };
     go("config");
   };
 }
@@ -536,6 +658,7 @@ function config() {
 }
 async function generate() {
   if (!pending) return;
+  if (!configuredNames()) return openAI();
   const job = pending;
   currentPage = "loading";
   const controller = new AbortController();
@@ -551,8 +674,8 @@ async function generate() {
   body.set("file", job.file);
   body.set("title", job.title);
   body.set("count", String(settings.count));
-  body.set("llm_model", job.model.split(":").pop());
-  for (const [provider, key] of Object.entries(job.keys)) {
+  body.set("llm_model", selectedModel.split(":").pop());
+  for (const [provider, key] of Object.entries(credentials)) {
     if (key) body.set(provider + "_api_key", key);
   }
   try {
