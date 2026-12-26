@@ -1,80 +1,68 @@
-{% extends "base.html" %}
-{% load static %}
-{% block title %}Login - QuizFall{% endblock %}
-{% block content %}
-<div class="auth-page fade-in">
-  <div class="card auth-card">
-    <div class="brand" style="text-align:center;margin-bottom:1rem;">
-      <h1 style="font-weight:800;letter-spacing:-1px;margin:0;">Quiz<span>Fall</span></h1>
-      <p style="color:var(--text-muted);margin-top:.2rem;font-size:.85rem;">Welcome back! Sign in to continue</p>
-    </div>
-    {% if error %}<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:.8rem;color:#ef4444;font-size:.85rem;margin-bottom:1rem;">{{ error }}</div>{% endif %}
-    <div id="googleBtn" style="display:flex;justify-content:center;margin-bottom:1rem;"></div>
-    <div style="text-align:center;color:var(--text-muted);font-size:.8rem;margin:.8rem 0;">or with email</div>
-    <div style="display:flex;gap:.5rem;margin-bottom:1rem;">
-      <button type="button" id="tabPassword" class="btn btn-primary" style="flex:1;">Password</button>
-      <button type="button" id="tabOtp" class="btn" style="flex:1;">OTP code</button>
-    </div>
-    <form id="passwordForm" method="post" action="{% url 'quiz:password_login' %}">
-      {% csrf_token %}
-      {% for field in form %}
-      <div class="form-group" style="margin-bottom:.8rem;">
-        <label for="{{ field.id_for_label }}" style="font-size:.85rem;">{{ field.label }}</label>
-        {{ field }}
-      </div>
-      {% endfor %}
-      <button type="submit" class="btn btn-primary" style="width:100%;padding:.8rem;">Sign In</button>
-    </form>
-    <form id="otpForm" style="display:none;">
-      {% csrf_token %}
-      <div class="form-group" style="margin-bottom:.8rem;">
-        <label style="font-size:.85rem;">Email</label>
-        <input id="otpEmail" type="email" class="form-input" placeholder="you@gmail.com" required>
-      </div>
-      <button type="button" id="sendOtp" class="btn btn-primary" style="width:100%;padding:.8rem;">Send OTP code</button>
-      <div id="otpStep" style="display:none;margin-top:1rem;">
-        <div class="form-group" style="margin-bottom:.8rem;">
-          <label style="font-size:.85rem;">6-digit code</label>
-          <input id="otpCode" inputmode="numeric" maxlength="6" class="form-input" placeholder="123456">
-        </div>
-        <div class="form-group" style="margin-bottom:.8rem;">
-          <label style="font-size:.85rem;">Create / reset password (optional)</label>
-          <input id="otpPassword" type="password" minlength="8" class="form-input" placeholder="Minimum 8 characters">
-        </div>
-        <button type="button" id="verifyOtp" class="btn btn-primary" style="width:100%;padding:.8rem;">Verify OTP and login</button>
-      </div>
-      <p id="otpMsg" style="font-size:.85rem;color:var(--text-muted);"></p>
-    </form>
-    <div class="auth-footer" style="text-align:center;margin-top:1rem;color:var(--text-muted);font-size:.85rem;">
-      Don't have an account? <a href="{% url 'quiz:register' %}" style="color:var(--accent-color);font-weight:600;">Register here</a>
-    </div>
-  </div>
-</div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login</title><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/himukeshmahato/himukeshmahato.github.io/refs/heads/main/Logo.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(135deg,#dcf2b8,#fdf3bd);min-height:100vh;display:grid;place-items:center;padding:20px;color:#17351f}
+.card{background:#fff;width:min(420px,100%);border-radius:20px;padding:32px 28px;box-shadow:0 20px 50px rgba(23,53,31,.18);text-align:center}
+.logo{width:72px;height:72px;border-radius:50%;object-fit:cover}h1{margin:14px 0 6px;font-size:26px}.sub{color:#5b6b5f;margin:0 0 22px}
+#googleBtn{display:flex;justify-content:center;min-height:44px}.divider{display:flex;align-items:center;gap:12px;color:#8a968c;margin:20px 0}.divider:before,.divider:after{content:"";height:1px;background:#e3e8e0;flex:1}
+.tabs{display:flex;background:#eef4e6;border-radius:12px;padding:4px;margin-bottom:18px}.tabs button{flex:1;border:0;background:transparent;padding:11px;border-radius:9px;font-weight:600;cursor:pointer;color:#46604c}.tabs button.active{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);color:#17351f}
+label{display:block;text-align:left;font-size:14px;font-weight:600;margin:14px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #cfd8cc;border-radius:12px;font-size:16px}input:focus{outline:2px solid #9ccc65;border-color:transparent}
+.btn{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#2e7d32;color:#fff;font-size:16px;font-weight:700;cursor:pointer;min-height:50px}.btn:disabled{opacity:.6}
+.otp{display:flex;gap:8px;justify-content:center;margin:8px 0}.otp input{width:46px;height:54px;text-align:center;font-size:22px;font-weight:700;padding:0}
+.msg{display:none;margin-top:16px;padding:12px;border-radius:10px;font-size:14px}.msg.err{display:block;background:#fdecea;color:#8b1e1e}.msg.ok{display:block;background:#e8f5e9;color:#1b5e20}
+.link{background:none;border:0;color:#2e7d32;font-weight:600;cursor:pointer;margin-top:14px}.link:disabled{color:#9aa79c}
+</style></head><body>
+<main class="card">
+<img class="logo" src="https://raw.githubusercontent.com/himukeshmahato/himukeshmahato.github.io/refs/heads/main/Logo.png" alt="MKM Industry logo">
+<h1>Welcome back</h1><p class="sub">Login to continue</p>
+<div id="googleBtn"></div>
+<div class="divider">or with email</div>
+<div class="tabs"><button id="tabPass" class="active" type="button">Password</button><button id="tabOtp" type="button">OTP code</button></div>
+{% if error %}<div class="msg err" style="display:block">{{ error }}</div>{% endif %}
+<form id="passForm" method="post" action="password/">{% csrf_token %}
+<label>Email or username</label><input name="username" autocomplete="username" required>
+<label>Password</label><input name="password" type="password" autocomplete="current-password" required>
+<button class="btn" type="submit">Login</button></form>
+<form id="otpForm" style="display:none">
+<label>Email</label><input id="otpEmail" type="email" autocomplete="email" required>
+<button class="btn" id="sendBtn" type="button">Send OTP code</button>
+<div id="codeArea" style="display:none">
+<label>Enter 6-digit code</label>
+<div class="otp" id="otpBoxes"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"><input inputmode="numeric" maxlength="1"></div>
+<label>Create password (optional)</label><input id="otpPass" type="password" minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters">
+<button class="btn" id="verifyBtn" type="button">Verify and login</button>
+<button class="link" id="resendBtn" type="button" disabled>Resend code</button>
+</div></form>
+<div class="msg" id="msg"></div>
+</main>
 <script>
-const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
-const tabP=document.getElementById('tabPassword'), tabO=document.getElementById('tabOtp');
-const formP=document.getElementById('passwordForm'), formO=document.getElementById('otpForm');
-function showTab(otp){formP.style.display=otp?'none':'block';formO.style.display=otp?'block':'none';tabP.className='btn'+(otp?'':' btn-primary');tabO.className='btn'+(otp?' btn-primary':'');}
-tabP.onclick=()=>showTab(false); tabO.onclick=()=>showTab(true);
-async function postForm(url,data){const r=await fetch(url,{method:'POST',headers:{'X-CSRFToken':csrf},body:new URLSearchParams(data)});return [r,await r.json().catch(()=>({}))];}
-document.getElementById('sendOtp').onclick=async()=>{
-  const email=document.getElementById('otpEmail').value.trim();
-  const [r,d]=await postForm("{% url 'quiz:send_otp' %}",{email});
-  document.getElementById('otpMsg').textContent=d.ok?'Code sent. Check inbox and spam.':(d.error||'Could not send code.');
-  if(d.ok)document.getElementById('otpStep').style.display='block';
-};
-document.getElementById('verifyOtp').onclick=async()=>{
-  const [r,d]=await postForm("{% url 'quiz:verify_otp' %}",{email:document.getElementById('otpEmail').value.trim(),code:document.getElementById('otpCode').value.trim(),password:document.getElementById('otpPassword').value});
-  if(d.ok)location.href=d.next;else document.getElementById('otpMsg').textContent=d.error||'Code check failed.';
-};
-window.onload=()=>{
-  if(!window.google||!"{{ google_client_id }}")return;
-  google.accounts.id.initialize({client_id:"{{ google_client_id }}",callback:async(resp)=>{
-    const [r,d]=await postForm("{% url 'quiz:google_login' %}",{credential:resp.credential});
-    if(d.ok)location.href=d.next;else alert(d.error||'Google login failed.');
-  }});
-  google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',width:320,text:'continue_with'});
-};
-</script>
-{% endblock %}
+const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value||'';
+const msg=document.getElementById('msg');
+function show(t,ok){msg.textContent=t;msg.className='msg '+(ok?'ok':'err')}
+async function post(path,data){const r=await fetch(path,{method:'POST',headers:{'X-CSRFToken':csrf,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});return[r,await r.json().catch(()=>({}))]}
+const tabPass=document.getElementById('tabPass'),tabOtp=document.getElementById('tabOtp');
+tabPass.onclick=()=>{tabPass.classList.add('active');tabOtp.classList.remove('active');passForm.style.display='block';otpForm.style.display='none'};
+tabOtp.onclick=()=>{tabOtp.classList.add('active');tabPass.classList.remove('active');otpForm.style.display='block';passForm.style.display='none'};
+const boxes=[...document.querySelectorAll('#otpBoxes input')];
+boxes.forEach((b,i)=>{b.addEventListener('input',()=>{b.value=b.value.replace(/\D/g,'');if(b.value&&i<5)boxes[i+1].focus()});
+b.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!b.value&&i>0)boxes[i-1].focus()});
+b.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);t.split('').forEach((c,j)=>boxes[j].value=c);boxes[Math.min(t.length,5)].focus()})});
+let timer;
+async function sendCode(){const email=otpEmail.value.trim();if(!email)return show('Enter your email first.');
+sendBtn.disabled=true;sendBtn.textContent='Sending...';
+try{const[r,d]=await post('otp/send/',{email});if(!r.ok)throw new Error(d.error||'Could not send code.');
+codeArea.style.display='block';boxes[0].focus();show('Code sent. Check inbox and spam.',true);
+let s=30;resendBtn.disabled=true;clearInterval(timer);
+timer=setInterval(()=>{resendBtn.textContent='Resend code in '+s+'s';if(--s<0){clearInterval(timer);resendBtn.disabled=false;resendBtn.textContent='Resend code'}},1000);
+}catch(e){show(e.message)}sendBtn.disabled=false;sendBtn.textContent='Send OTP code'}
+sendBtn.onclick=sendCode;resendBtn.onclick=sendCode;
+verifyBtn.onclick=async()=>{const code=boxes.map(b=>b.value).join('');if(code.length<6)return show('Enter full 6-digit code.');
+verifyBtn.disabled=true;verifyBtn.textContent='Checking...';
+try{const[r,d]=await post('otp/verify/',{email:otpEmail.value.trim(),code,password:otpPass.value});
+if(!r.ok)throw new Error(d.error||'Code is wrong.');show('Login done. Opening...',true);location.href=d.next||'/';
+}catch(e){show(e.message);verifyBtn.disabled=false;verifyBtn.textContent='Verify and login'}};
+window.onload=()=>{if(window.google&&'{{ google_client_id }}'){google.accounts.id.initialize({client_id:'{{ google_client_id }}',callback:async res=>{
+try{const[r,d]=await post('google/',{credential:res.credential});if(!r.ok)throw new Error(d.error||'Google login failed.');location.href=d.next||'/'}catch(e){show(e.message)}}});
+google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',text:'continue_with',width:320})}};
+</script></body></html>
