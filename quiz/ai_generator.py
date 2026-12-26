@@ -1,12 +1,5 @@
-import os
 import json
 import time
-from pathlib import Path
-from dotenv import load_dotenv
-
-# Load .env from project root
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
 
 # ─────────────────────────────────────────────
 #  Available models registry
@@ -32,20 +25,10 @@ MISTRAL_MODELS = [
 ALL_MODELS = GEMINI_MODELS + GROQ_MODELS + MISTRAL_MODELS
 
 
-def get_available_models():
-    """Return list of models whose API keys are configured."""
-    from dotenv import load_dotenv
-    from pathlib import Path
-    load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
-    
-    available = []
-    if os.getenv("GEMINI_API_KEY"):
-        available.extend(GEMINI_MODELS)
-    if os.getenv("groq_api") or os.getenv("GROQ_API_KEY"):
-        available.extend(GROQ_MODELS)
-    if os.getenv("MISTRAL_API_KEY"):
-        available.extend(MISTRAL_MODELS)
-    return available
+def get_available_models(api_keys=None):
+    """Only return models for keys supplied by this visitor."""
+    api_keys = api_keys or {}
+    return [model for model in ALL_MODELS if api_keys.get(model["provider"])]
 
 
 # ─────────────────────────────────────────────
@@ -78,7 +61,7 @@ STUDY NOTE:
 # ─────────────────────────────────────────────
 #  Gemini provider — single model attempt
 # ─────────────────────────────────────────────
-def _try_gemini_model(model_id: str, prompt: str) -> list | None:
+def _try_gemini_model(model_id: str, prompt: str, api_key: str) -> list | None:
     """Try a single Gemini model. Returns list of questions or None."""
     try:
         from google import genai
@@ -87,9 +70,7 @@ def _try_gemini_model(model_id: str, prompt: str) -> list | None:
         print("DEBUG: google-genai not installed, skipping Gemini.")
         return None
 
-    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        print("DEBUG: [Gemini] GEMINI_API_KEY not found in .env — skipping.")
         return None
     client = genai.Client(api_key=api_key)
 
@@ -136,7 +117,7 @@ def _try_gemini_model(model_id: str, prompt: str) -> list | None:
                 print(f"DEBUG: [Gemini] {full_model} not found (404)")
                 return None
             else:
-                print(f"DEBUG: [Gemini] {full_model} error: {e}")
+                print(f"DEBUG: [Gemini] {full_model} request failed")
                 return None
 
     return None
@@ -145,11 +126,9 @@ def _try_gemini_model(model_id: str, prompt: str) -> list | None:
 # ─────────────────────────────────────────────
 #  Groq provider — single model attempt
 # ─────────────────────────────────────────────
-def _try_groq_model(model_id: str, prompt: str) -> list | None:
+def _try_groq_model(model_id: str, prompt: str, api_key: str) -> list | None:
     """Try a single Groq model. Returns list of questions or None."""
-    groq_key = os.getenv("groq_api") or os.getenv("GROQ_API_KEY")
-    if not groq_key:
-        print("DEBUG: [Groq] No groq_api key found in .env — cannot use Groq.")
+    if not api_key:
         return None
 
     try:
@@ -158,7 +137,7 @@ def _try_groq_model(model_id: str, prompt: str) -> list | None:
         print("DEBUG: [Groq] groq package not installed.")
         return None
 
-    client = Groq(api_key=groq_key)
+    client = Groq(api_key=api_key)
 
     try:
         print(f"DEBUG: [Groq] Trying {model_id}...")
@@ -193,7 +172,7 @@ def _try_groq_model(model_id: str, prompt: str) -> list | None:
         if "429" in err_up or "RATE" in err_up:
             print(f"DEBUG: [Groq] {model_id} rate limited")
         else:
-            print(f"DEBUG: [Groq] {model_id} error: {e}")
+            print(f"DEBUG: [Groq] {model_id} request failed")
 
     return None
 
@@ -201,11 +180,9 @@ def _try_groq_model(model_id: str, prompt: str) -> list | None:
 # ─────────────────────────────────────────────
 #  Mistral provider — single model attempt
 # ─────────────────────────────────────────────
-def _try_mistral_model(model_id: str, prompt: str) -> list | None:
+def _try_mistral_model(model_id: str, prompt: str, api_key: str) -> list | None:
     """Try a single Mistral model. Returns list of questions or None."""
-    api_key = os.getenv("MISTRAL_API_KEY")
     if not api_key:
-        print("DEBUG: [Mistral] MISTRAL_API_KEY not found in .env — skipping.")
         return None
 
     try:
@@ -257,10 +234,10 @@ def _try_mistral_model(model_id: str, prompt: str) -> list | None:
                 print(f"DEBUG: [Mistral] SUCCESS: {len(data)} questions via {model_id}")
                 return data
         else:
-            print(f"DEBUG: [Mistral] HTTP {response.status_code} - {response.text}")
+            print(f"DEBUG: [Mistral] HTTP {response.status_code}")
 
     except Exception as e:
-        print(f"DEBUG: [Mistral] {model_id} error: {e}")
+        print(f"DEBUG: [Mistral] {model_id} request failed")
 
     return None
 
@@ -268,7 +245,7 @@ def _try_mistral_model(model_id: str, prompt: str) -> list | None:
 # ─────────────────────────────────────────────
 #  Try a single model by ID (any provider)
 # ─────────────────────────────────────────────
-def _try_model(model_id: str, prompt: str) -> list | None:
+def _try_model(model_id: str, prompt: str, api_keys: dict) -> list | None:
     """Try a specific model by its ID. Returns list of questions or None."""
     # Find model info
     model_info = next((m for m in ALL_MODELS if m["id"] == model_id), None)
@@ -276,19 +253,27 @@ def _try_model(model_id: str, prompt: str) -> list | None:
         print(f"DEBUG: Unknown model ID: {model_id}")
         return None
 
-    if model_info["provider"] == "gemini":
-        return _try_gemini_model(model_id, prompt)
-    elif model_info["provider"] == "groq":
-        return _try_groq_model(model_id, prompt)
-    elif model_info["provider"] == "mistral":
-        return _try_mistral_model(model_id, prompt)
+    provider = model_info["provider"]
+    api_key = api_keys.get(provider)
+    if not api_key:
+        return None
+    try:
+        if provider == "gemini":
+            return _try_gemini_model(model_id, prompt, api_key)
+        elif provider == "groq":
+            return _try_groq_model(model_id, prompt, api_key)
+        elif provider == "mistral":
+            return _try_mistral_model(model_id, prompt, api_key)
+    except Exception:
+        # Provider initialization can fail; never log raw errors or keys.
+        print(f"AI provider {provider} failed")
     return None
 
 
 # ─────────────────────────────────────────────
 #  Public entry point
 # ─────────────────────────────────────────────
-def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5, preferred_model: str = "auto") -> dict:
+def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5, preferred_model: str = "auto", *, api_keys: dict | None = None) -> dict:
     """
     Generate questions from a text chunk.
     
@@ -312,11 +297,12 @@ def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5,
         return result
 
     prompt = _build_prompt(text_chunk, number_of_questions)
-    available = get_available_models()
+    api_keys = api_keys or {}
+    available = get_available_models(api_keys)
     available_ids = [m["id"] for m in available]
 
     # Build the ordered list of models to try
-    if preferred_model and preferred_model != "auto":
+    if preferred_model in available_ids:
         # User selected a specific model — try it first, then fallback to others
         models_to_try = [preferred_model] + [m_id for m_id in available_ids if m_id != preferred_model]
     else:
@@ -324,7 +310,7 @@ def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5,
         models_to_try = available_ids
 
     for i, model_id in enumerate(models_to_try):
-        questions = _try_model(model_id, prompt)
+        questions = _try_model(model_id, prompt, api_keys)
         if questions:
             is_fallback = (i > 0 and preferred_model != "auto")
             model_info = next((m for m in ALL_MODELS if m["id"] == model_id), None)
@@ -344,6 +330,6 @@ def generate_questions_from_chunk(text_chunk: str, number_of_questions: int = 5,
 
             return result
 
-    result["message"] = "FAILED: All AI models failed. Please try again later."
+    result["message"] = "FAILED: No configured AI model could generate questions. Check your API key, quota, and model access, then try again."
     print("DEBUG: All AI providers failed or quota exhausted.")
     return result
