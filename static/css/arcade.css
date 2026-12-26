@@ -1320,3 +1320,7 @@ h1,h2,h3{color:var(--text)!important}p{color:var(--muted)}
 :root[data-theme=light] [class*=question i],:root[data-theme=light] [class*=answer i],:root[data-theme=light] [class*=chip i],:root[data-theme=light] [class*=option i]{background:rgba(255,255,250,.92)!important;color:#173d2b!important;border-color:#bcd8ae!important}
 :root[data-theme=light] header button,:root[data-theme=light] header a{background:#2e7d4f!important;color:#fffef7!important;border-color:#2e7d4f!important}
 :root[data-theme=light] header .theme-toggle{background:#f7fbee!important;color:#173d2b!important;border-color:#cfe3c3!important}
+:root[data-theme=light] header .brand{background:transparent!important;color:#173d2b!important;border-color:transparent!important}
+:root[data-theme=light] .arena{color:#eef6e6!important}
+:root[data-theme=light] .arena>*:not(.question-panel){color:#eef6e6!important}
+:root[data-theme=light] .arena .question-panel{background:rgba(255,255,250,.94)!important;color:#173d2b!important}
