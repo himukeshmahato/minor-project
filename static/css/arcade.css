@@ -1324,3 +1324,8 @@ h1,h2,h3{color:var(--text)!important}p{color:var(--muted)}
 :root[data-theme=light] .arena{color:#eef6e6!important}
 :root[data-theme=light] .arena>*:not(.question-panel){color:#eef6e6!important}
 :root[data-theme=light] .arena .question-panel{background:rgba(255,255,250,.94)!important;color:#173d2b!important}
+
+:root[data-theme=light] .arena div:not(.question-panel),:root[data-theme=light] .arena span{color:#eef6e6!important}
+:root[data-theme=light] .arena .question-panel,:root[data-theme=light] .arena .question-panel *{color:#173d2b!important}
+
+
