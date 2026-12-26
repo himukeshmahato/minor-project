@@ -1,46 +1,80 @@
 {% extends "base.html" %}
 {% load static %}
-
 {% block title %}Login - QuizFall{% endblock %}
-
 {% block content %}
 <div class="auth-page fade-in">
-    <div class="card auth-card">
-        <div class="brand" style="text-align: center; margin-bottom: 1rem;">
-            <h1 style="font-weight: 800; letter-spacing: -1px; margin: 0;">Quiz<span>Fall</span></h1>
-            <p style="color: var(--text-muted); margin-top: 0.2rem; font-size: 0.85rem;">Welcome back! Sign in to continue</p>
-        </div>
-
-        <form method="post">
-            {% csrf_token %}
-            {% if form.non_field_errors %}
-            <div class="non-field-errors" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 0.8rem; color: #ef4444; font-size: 0.8rem; margin-bottom: 1rem;">
-                {% for error in form.non_field_errors %}
-                <p style="margin: 0;">❌ {{ error }}</p>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            {% for field in form %}
-            <div class="form-group" style="margin-bottom: 0.8rem;">
-                <label for="{{ field.id_for_label }}" style="font-size: 0.85rem; margin-bottom: 0.3rem;">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}
-                <ul class="field-errors" style="list-style: none; padding: 0; margin: 0.3rem 0 0; color: #ef4444; font-size: 0.75rem;">
-                    {% for error in field.errors %}
-                    <li>{{ error }}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-            </div>
-            {% endfor %}
-
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.8rem; font-size: 1rem; padding: 0.8rem;">🔑 Sign In</button>
-        </form>
-
-        <div class="auth-footer" style="text-align: center; margin-top: 1rem; color: var(--text-muted); font-size: 0.85rem;">
-            Don't have an account? <a href="{% url 'quiz:register' %}" style="color: var(--accent-color); text-decoration: none; font-weight: 600;">Register here</a>
-        </div>
+  <div class="card auth-card">
+    <div class="brand" style="text-align:center;margin-bottom:1rem;">
+      <h1 style="font-weight:800;letter-spacing:-1px;margin:0;">Quiz<span>Fall</span></h1>
+      <p style="color:var(--text-muted);margin-top:.2rem;font-size:.85rem;">Welcome back! Sign in to continue</p>
     </div>
+    {% if error %}<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:.8rem;color:#ef4444;font-size:.85rem;margin-bottom:1rem;">{{ error }}</div>{% endif %}
+    <div id="googleBtn" style="display:flex;justify-content:center;margin-bottom:1rem;"></div>
+    <div style="text-align:center;color:var(--text-muted);font-size:.8rem;margin:.8rem 0;">or with email</div>
+    <div style="display:flex;gap:.5rem;margin-bottom:1rem;">
+      <button type="button" id="tabPassword" class="btn btn-primary" style="flex:1;">Password</button>
+      <button type="button" id="tabOtp" class="btn" style="flex:1;">OTP code</button>
+    </div>
+    <form id="passwordForm" method="post" action="{% url 'quiz:password_login' %}">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-group" style="margin-bottom:.8rem;">
+        <label for="{{ field.id_for_label }}" style="font-size:.85rem;">{{ field.label }}</label>
+        {{ field }}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:.8rem;">Sign In</button>
+    </form>
+    <form id="otpForm" style="display:none;">
+      {% csrf_token %}
+      <div class="form-group" style="margin-bottom:.8rem;">
+        <label style="font-size:.85rem;">Email</label>
+        <input id="otpEmail" type="email" class="form-input" placeholder="you@gmail.com" required>
+      </div>
+      <button type="button" id="sendOtp" class="btn btn-primary" style="width:100%;padding:.8rem;">Send OTP code</button>
+      <div id="otpStep" style="display:none;margin-top:1rem;">
+        <div class="form-group" style="margin-bottom:.8rem;">
+          <label style="font-size:.85rem;">6-digit code</label>
+          <input id="otpCode" inputmode="numeric" maxlength="6" class="form-input" placeholder="123456">
+        </div>
+        <div class="form-group" style="margin-bottom:.8rem;">
+          <label style="font-size:.85rem;">Create / reset password (optional)</label>
+          <input id="otpPassword" type="password" minlength="8" class="form-input" placeholder="Minimum 8 characters">
+        </div>
+        <button type="button" id="verifyOtp" class="btn btn-primary" style="width:100%;padding:.8rem;">Verify OTP and login</button>
+      </div>
+      <p id="otpMsg" style="font-size:.85rem;color:var(--text-muted);"></p>
+    </form>
+    <div class="auth-footer" style="text-align:center;margin-top:1rem;color:var(--text-muted);font-size:.85rem;">
+      Don't have an account? <a href="{% url 'quiz:register' %}" style="color:var(--accent-color);font-weight:600;">Register here</a>
+    </div>
+  </div>
 </div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+const tabP=document.getElementById('tabPassword'), tabO=document.getElementById('tabOtp');
+const formP=document.getElementById('passwordForm'), formO=document.getElementById('otpForm');
+function showTab(otp){formP.style.display=otp?'none':'block';formO.style.display=otp?'block':'none';tabP.className='btn'+(otp?'':' btn-primary');tabO.className='btn'+(otp?' btn-primary':'');}
+tabP.onclick=()=>showTab(false); tabO.onclick=()=>showTab(true);
+async function postForm(url,data){const r=await fetch(url,{method:'POST',headers:{'X-CSRFToken':csrf},body:new URLSearchParams(data)});return [r,await r.json().catch(()=>({}))];}
+document.getElementById('sendOtp').onclick=async()=>{
+  const email=document.getElementById('otpEmail').value.trim();
+  const [r,d]=await postForm("{% url 'quiz:send_otp' %}",{email});
+  document.getElementById('otpMsg').textContent=d.ok?'Code sent. Check inbox and spam.':(d.error||'Could not send code.');
+  if(d.ok)document.getElementById('otpStep').style.display='block';
+};
+document.getElementById('verifyOtp').onclick=async()=>{
+  const [r,d]=await postForm("{% url 'quiz:verify_otp' %}",{email:document.getElementById('otpEmail').value.trim(),code:document.getElementById('otpCode').value.trim(),password:document.getElementById('otpPassword').value});
+  if(d.ok)location.href=d.next;else document.getElementById('otpMsg').textContent=d.error||'Code check failed.';
+};
+window.onload=()=>{
+  if(!window.google||!"{{ google_client_id }}")return;
+  google.accounts.id.initialize({client_id:"{{ google_client_id }}",callback:async(resp)=>{
+    const [r,d]=await postForm("{% url 'quiz:google_login' %}",{credential:resp.credential});
+    if(d.ok)location.href=d.next;else alert(d.error||'Google login failed.');
+  }});
+  google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',width:320,text:'continue_with'});
+};
+</script>
 {% endblock %}
