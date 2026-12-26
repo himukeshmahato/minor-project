@@ -546,3 +546,25 @@ body.distraction-free .mobile-controls {
     }
 }
 
+
+/* QuizFall soft green-yellow theme, matching mukeshmahato369.com.np. Light is default; dark only via toggle (data-theme=dark, saved in localStorage). System preference is not used. */
+:root,:root[data-theme=light]{color-scheme:light;--bg:#f3f8e7;--grad:linear-gradient(135deg,#e7f4dc,#f6f9e3 48%,#fdf3bd);--surface:rgba(255,255,250,.9);--soft:#f7fbee;--ink:#173d2b;--muted:#4f6a58;--line:#cfe3c3;--primary:#2e7d4f;--primary2:#256b43;--nav:rgba(250,252,238,.95);--field:#fffef7;--shadow:0 10px 30px rgba(46,90,55,.12)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12241a;--grad:linear-gradient(135deg,#10231a,#18301f 55%,#2b301b);--surface:rgba(27,48,36,.95);--soft:#1d3628;--ink:#eef6e6;--muted:#b9cdb2;--line:#36543f;--primary:#7fbf8e;--primary2:#97d1a3;--nav:rgba(16,35,26,.97);--field:#132a1e;--shadow:0 10px 30px rgba(0,0,0,.28)}
+body{background:var(--grad) fixed!important;background-color:var(--bg)!important;color:var(--ink)!important}
+h1,h2,h3,h4,h5,h6,label,legend,.upload-header h2,.page-title,.card-title{color:var(--ink)!important}
+p,li,td,th,.muted,.text-muted,.subtitle,.upload-header p{color:var(--muted)}
+a{color:var(--primary)}a:hover{color:var(--primary2)}
+nav,.navbar,.site-nav{background:var(--nav)!important;border-bottom:1px solid var(--line)!important;box-shadow:0 4px 18px rgba(46,90,55,.08)}
+nav a,.navbar a,.nav-link,.brand,.navbar-brand,.nav-user{color:var(--ink)!important}
+.card,.stat-card,.upload-card,.form-card,.auth-card,.quiz-card,.game-card,.result-card,.panel,.modal-content{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow)!important}
+.btn,button,input[type=submit],.btn-primary{background:var(--primary)!important;border:1px solid var(--primary)!important;color:#fffef7!important;box-shadow:none!important}
+:root[data-theme=dark] .btn,:root[data-theme=dark] button,:root[data-theme=dark] input[type=submit]{color:#10231a!important}
+.btn:hover,button:hover,input[type=submit]:hover{background:var(--primary2)!important;border-color:var(--primary2)!important}
+.btn-secondary,.btn-outline,.theme-toggle{background:var(--soft)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+input,select,textarea,.form-control{background:var(--field)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)!important;box-shadow:0 0 0 3px rgba(233,199,102,.35)!important;outline:none}
+.drop-zone,.upload-zone,.file-drop{background:var(--soft)!important;border-color:var(--primary)!important;color:var(--muted)!important}
+.theme-toggle{border-radius:999px;padding:.45rem .9rem;cursor:pointer;font:inherit}
+.brand-logo,.navbar-brand img,.nav-brand img,.auth-logo,.logo-img,img[alt*=MKM i],img[src*=logo]{object-fit:contain!important;object-position:center!important;border-radius:0!important;background:transparent!important}
+.demo-image,.demo-img,.project-thumbnail,.project-thumb,.thumbnail img,img[class*=demo i],img[class*=thumb i]{width:100%;aspect-ratio:16/9;object-fit:contain!important;object-position:center!important;background:var(--soft)}
+footer,.site-footer{color:var(--muted)!important}
