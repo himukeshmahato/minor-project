@@ -1303,3 +1303,15 @@ body.playing {
     display: none;
   }
 }
+
+/* Soft green-yellow theme matching mukeshmahato369.com.np. Light by default; dark only via toggle. */
+:root,:root[data-theme=light]{color-scheme:light;--bg:#f3f8e7;--panel:rgba(255,255,250,.9);--panel2:#f7fbee;--line:#cfe3c3;--green:#2e7d4f;--lime:#3f9e63;--gold:#d9a92e;--text:#173d2b;--muted:#4f6a58;--shadow:0 14px 36px rgba(46,90,55,.13)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12241a;--panel:#1b3024;--panel2:#162a1f;--line:#36543f;--green:#7fbf8e;--lime:#97d1a3;--gold:#e9c766;--text:#eef6e6;--muted:#b9cdb2;--shadow:0 14px 36px rgba(0,0,0,.28)}
+body{background:linear-gradient(135deg,#e7f4dc,#f6f9e3 48%,#fdf3bd) fixed!important;color:var(--text)!important}
+:root[data-theme=dark] body{background:linear-gradient(135deg,#10231a,#18301f 55%,#2b301b) fixed!important}
+header,nav{background:rgba(250,252,238,.92)!important;border-color:var(--line)!important}
+:root[data-theme=dark] header,:root[data-theme=dark] nav{background:rgba(16,35,26,.95)!important}
+h1,h2,h3{color:var(--text)!important}p{color:var(--muted)}
+.theme-toggle{width:auto!important;border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--text)!important;border-radius:999px;padding:.45rem .9rem;cursor:pointer}
+.brand-logo,img[src*=logo]{object-fit:contain!important;object-position:center!important;border-radius:0!important;background:transparent!important}
+.demo-image,.demo-img,img[class*=demo i],img[class*=thumb i]{width:100%;aspect-ratio:16/9;object-fit:contain!important;object-position:center!important}
