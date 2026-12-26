@@ -1430,3 +1430,8 @@ html:not([data-theme="dark"]) .fall.wrong *,html:not([data-theme="dark"]) .choic
 html:not([data-theme="dark"]) .question-panel,html:not([data-theme="dark"]) .demo-question{color:#173d27!important}
 html:not([data-theme="dark"]) .panel button:not(.primary):not(.secondary),html:not([data-theme="dark"]) .panel button:not(.primary):not(.secondary) *{color:#256a3a!important}
 html:not([data-theme="dark"]) .panel a{color:#256a3a!important}
+html:not([data-theme="dark"]) .arena .fall,html:not([data-theme="dark"]) .arena .fall *,html:not([data-theme="dark"]) .fall span,html:not([data-theme="dark"]) .fall p{color:#173d27!important;-webkit-text-fill-color:#173d27!important;opacity:1!important;text-shadow:none!important}
+html:not([data-theme="dark"]) .arena .fall strong,html:not([data-theme="dark"]) .arena .fall b{color:#8a5a00!important;-webkit-text-fill-color:#8a5a00!important;opacity:1!important}
+html:not([data-theme="dark"]) .arena .fall.right,html:not([data-theme="dark"]) .arena .fall.right *{color:#1e5631!important;-webkit-text-fill-color:#1e5631!important}
+html:not([data-theme="dark"]) .arena .fall.wrong,html:not([data-theme="dark"]) .arena .fall.wrong *{color:#7a271a!important;-webkit-text-fill-color:#7a271a!important}
+html:not([data-theme="dark"]) .arena button:not(.basket){color:#173d27!important;-webkit-text-fill-color:#173d27!important;opacity:1!important}
