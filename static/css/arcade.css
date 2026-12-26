@@ -1315,3 +1315,8 @@ h1,h2,h3{color:var(--text)!important}p{color:var(--muted)}
 .theme-toggle{width:auto!important;border:1px solid var(--line)!important;background:var(--panel2)!important;color:var(--text)!important;border-radius:999px;padding:.45rem .9rem;cursor:pointer}
 .brand-logo,img[src*=logo]{object-fit:contain!important;object-position:center!important;border-radius:0!important;background:transparent!important}
 .demo-image,.demo-img,img[class*=demo i],img[class*=thumb i]{width:100%;aspect-ratio:16/9;object-fit:contain!important;object-position:center!important}
+/* Keep the game board readable in light mode. */
+:root[data-theme=light] [class*=board i],:root[data-theme=light] [class*=stage i],:root[data-theme=light] [class*=arena i],:root[data-theme=light] [class*=playfield i],:root[data-theme=light] canvas{background:linear-gradient(135deg,#eef7e2,#fdf6cf)!important;color:#173d2b!important;border-color:#cfe3c3!important}
+:root[data-theme=light] [class*=question i],:root[data-theme=light] [class*=answer i],:root[data-theme=light] [class*=chip i],:root[data-theme=light] [class*=option i]{background:rgba(255,255,250,.92)!important;color:#173d2b!important;border-color:#bcd8ae!important}
+:root[data-theme=light] header button,:root[data-theme=light] header a{background:#2e7d4f!important;color:#fffef7!important;border-color:#2e7d4f!important}
+:root[data-theme=light] header .theme-toggle{background:#f7fbee!important;color:#173d2b!important;border-color:#cfe3c3!important}
