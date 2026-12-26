@@ -1399,3 +1399,22 @@ html:not([data-theme="dark"]) .arena .basket{background:linear-gradient(180deg,#
 html:not([data-theme="dark"]) .arena .question-panel{background:#fffdf4!important;color:#173d27!important}
 html:not([data-theme="dark"]) .demo-art .floating{background:#fff!important;color:#24402f!important}
 html:not([data-theme="dark"]) .demo-art .floating b{color:#b7791f!important}
+html:not([data-theme="dark"]) header .nav button,html:not([data-theme="dark"]) header .profile,html:not([data-theme="dark"]) header .theme-toggle{background:#eef5df!important;color:#24402f!important;border:1px solid #d7dfc8!important}
+html:not([data-theme="dark"]) header .nav button.active,html:not([data-theme="dark"]) header .nav button:hover{background:#2e7d46!important;color:#fff!important}
+html:not([data-theme="dark"]) header .profile .avatar{background:#dcecc9!important;color:#24402f!important}
+html:not([data-theme="dark"]) .label{color:#24402f}
+html:not([data-theme="dark"]) .pill{background:#e3f0cf;color:#2e7d46;border:1px solid #c9d6b8}
+html:not([data-theme="dark"]) .upload-icon{background:#dcecc9;color:#2e7d46}
+html:not([data-theme="dark"]) .filename{color:#52665a}
+html:not([data-theme="dark"]) .demo-basket{background:linear-gradient(180deg,#3f9e5f,#2e7d46);color:#fff;border:1px solid #256a3a}
+html:not([data-theme="dark"]) .choice.active{background:#e3f0cf;color:#173d27;border-color:#2e7d46}
+html:not([data-theme="dark"]) .deck .icon{background:#e3f0cf;color:#2e7d46}
+html:not([data-theme="dark"]) .hud strong{color:#b7791f}
+html:not([data-theme="dark"]) .hearts{color:#c0392b}
+html:not([data-theme="dark"]) .fall strong{color:#b7791f!important}
+html:not([data-theme="dark"]) .review .explanation,html:not([data-theme="dark"]) .advice{background:#f7f9ec;color:#40534a;border:1px solid #d7dfc8}
+html:not([data-theme="dark"]) .metric strong{color:#173d27}
+html:not([data-theme="dark"]) .bar-track{background:#e3ead2}
+html:not([data-theme="dark"]) .bar-track i{background:linear-gradient(90deg,#3f9e5f,#b7791f)}
+html:not([data-theme="dark"]) #toast{background:#24402f;color:#fff}
+html:not([data-theme="dark"]) .game-controls button{background:#fffdf4;color:#24402f;border:1px solid #c9d6b8}
