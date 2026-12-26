@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Login</title><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/himukeshmahato/himukeshmahato.github.io/refs/heads/main/Logo.png">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://accounts.google.com/gsi/client"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(135deg,#dcf2b8,#fdf3bd);min-height:100vh;display:grid;place-items:center;padding:20px;color:#17351f}
 .card{background:#fff;width:min(420px,100%);border-radius:20px;padding:32px 28px;box-shadow:0 20px 50px rgba(23,53,31,.18);text-align:center}
@@ -67,7 +67,7 @@ verifyBtn.disabled=true;verifyBtn.textContent='Checking...';
 try{const[r,d]=await post('otp/verify/',{email:otpEmail.value.trim(),code,password:otpPass.value});
 if(!r.ok)throw new Error(d.error||'Code is wrong.');show('Login done. Opening...',true);location.href=d.next||'/';
 }catch(e){show(e.message);verifyBtn.disabled=false;verifyBtn.textContent='Verify and login'}};
-window.onload=()=>{if(window.google&&'{{ google_client_id }}'){google.accounts.id.initialize({client_id:'{{ google_client_id }}',callback:async res=>{
+window.onload=()=>{if(window.google&&('{{ google_client_id }}'||'44250842869-1l25nm752b4u762pefdmk8a5fu64a0nl.apps.googleusercontent.com')){google.accounts.id.initialize({client_id:('{{ google_client_id }}'||'44250842869-1l25nm752b4u762pefdmk8a5fu64a0nl.apps.googleusercontent.com'),callback:async res=>{
 try{const[r,d]=await post('google/',{credential:res.credential});if(!r.ok)throw new Error(d.error||'Google login failed.');location.href=d.next||'/'}catch(e){show(e.message)}}});
 google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',text:'continue_with',width:320})}};
 </script></body></html>
