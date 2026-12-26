@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a13">
+  <title>QuizFall | PDF to Game</title>
+  <link rel="icon" href="{% static 'icons/icon-192x192.png' %}">
+  <link rel="stylesheet" href="{% static 'css/arcade.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="QuizFall home">
+      <img src="{% static 'icons/icon-192x192.png' %}" alt="">
+      <span>Quiz<span class="green">Fall</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <button data-page="home" class="nav active">Play</button>
+      <button data-page="library" class="nav">My notes</button>
+      <button data-page="progress" class="nav">Progress</button>
+    </nav>
+    {% if user.is_authenticated %}
+      <button class="profile" id="profile" aria-label="Account menu">
+        <span class="avatar">{{ user.username|first|upper }}</span>
+        <span>{{ user.get_short_name|default:user.username }}</span>
+      </button>
+    {% else %}
+      <a class="profile" href="{% url 'quiz:login' %}">Sign in</a>
+    {% endif %}
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <dialog id="dialog"><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <form id="session" method="post" action="{% url 'quiz:logout' %}"
+        data-create="{% url 'quiz:generate' %}" data-score="{% url 'quiz:score' %}"
+        data-remove="{% url 'quiz:remove' %}" hidden>
+    {% csrf_token %}
+  </form>
+  {{ initial|json_script:"quiz-data" }}
+  <script type="module" src="{% static 'js/arcade.js' %}"></script>
+</body>
+</html>
