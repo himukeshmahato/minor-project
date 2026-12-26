@@ -149,3 +149,7 @@ SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://xulcsqdgataxhtcuxkpt.supa
 SUPABASE_ANON_KEY = os.environ.get('SUPABASE_ANON_KEY', 'sb_publishable_WtZJ_dy5_z8yNtuRwDAyNQ_b5EdF1Xh')
 MIDDLEWARE.insert(MIDDLEWARE.index('django.contrib.auth.middleware.AuthenticationMiddleware') + 1, 'quiz.sso_middleware.PortfolioSSOMiddleware')
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_USE_TLS = EMAIL_PORT == 587
+EMAIL_TIMEOUT = 20
