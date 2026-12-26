@@ -1418,3 +1418,15 @@ html:not([data-theme="dark"]) .bar-track{background:#e3ead2}
 html:not([data-theme="dark"]) .bar-track i{background:linear-gradient(90deg,#3f9e5f,#b7791f)}
 html:not([data-theme="dark"]) #toast{background:#24402f;color:#fff}
 html:not([data-theme="dark"]) .game-controls button{background:#fffdf4;color:#24402f;border:1px solid #c9d6b8}
+html:not([data-theme="dark"]) .topbar .nav button,html:not([data-theme="dark"]) .nav button{background:#eef5df!important;color:#24402f!important;border:1px solid #d7dfc8!important}
+html:not([data-theme="dark"]) .topbar .nav button.active,html:not([data-theme="dark"]) .nav button.active{background:#2e7d46!important;color:#fff!important}
+html:not([data-theme="dark"]) .fall,html:not([data-theme="dark"]) .floating,html:not([data-theme="dark"]) .choice,html:not([data-theme="dark"]) .demo-art .floating,html:not([data-theme="dark"]) .arena .fall{background:#fff!important;color:#173d27!important;border:1px solid #b9cfa4!important}
+html:not([data-theme="dark"]) .fall *,html:not([data-theme="dark"]) .floating *,html:not([data-theme="dark"]) .choice *{color:#173d27!important}
+html:not([data-theme="dark"]) .fall strong,html:not([data-theme="dark"]) .fall b,html:not([data-theme="dark"]) .floating strong,html:not([data-theme="dark"]) .floating b,html:not([data-theme="dark"]) .choice strong,html:not([data-theme="dark"]) .choice b{color:#8a5a00!important}
+html:not([data-theme="dark"]) .fall.right,html:not([data-theme="dark"]) .choice.right,html:not([data-theme="dark"]) .choice.correct{background:#e6f4e3!important;color:#1e5631!important;border-color:#8fce8a!important}
+html:not([data-theme="dark"]) .fall.wrong,html:not([data-theme="dark"]) .choice.wrong,html:not([data-theme="dark"]) .choice.incorrect{background:#fdecea!important;color:#7a271a!important;border-color:#e8a49e!important}
+html:not([data-theme="dark"]) .fall.right *,html:not([data-theme="dark"]) .choice.right *,html:not([data-theme="dark"]) .choice.correct *{color:#1e5631!important}
+html:not([data-theme="dark"]) .fall.wrong *,html:not([data-theme="dark"]) .choice.wrong *,html:not([data-theme="dark"]) .choice.incorrect *{color:#7a271a!important}
+html:not([data-theme="dark"]) .question-panel,html:not([data-theme="dark"]) .demo-question{color:#173d27!important}
+html:not([data-theme="dark"]) .panel button:not(.primary):not(.secondary),html:not([data-theme="dark"]) .panel button:not(.primary):not(.secondary) *{color:#256a3a!important}
+html:not([data-theme="dark"]) .panel a{color:#256a3a!important}
