@@ -1,11 +1,12 @@
 """Web arcade built on the existing QuizFall users, documents and questions."""
 
 import json
+from functools import wraps
 
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
@@ -18,7 +19,21 @@ from .generation import GenerationError, generate_questions
 from .models import GameAttempt, PDFDocument, Question
 
 
+def account_required(view):
+    """Protect private JSON endpoints, including older game clients."""
+
+    @wraps(view)
+    def guarded(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({"error": "Sign in to continue."}, status=401)
+        return view(request, *args, **kwargs)
+
+    return guarded
+
+
 def documents(request):
+    if not request.user.is_authenticated:
+        return PDFDocument.objects.none()
     allowed = Q(user__isnull=True, pk__in=request.session.get("owned_pdf_ids", []))
     if request.user.is_authenticated:
         allowed |= Q(user=request.user)
@@ -63,6 +78,8 @@ def attempt_info(attempt):
 def home(request):
     # Older clients continue posting the original multipart form to this URL.
     if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect("quiz:login")
         return views.upload_pdf(request)
     pdfs = documents(request)
     attempts = GameAttempt.objects.filter(pdf__in=pdfs).select_related("pdf")
@@ -76,7 +93,8 @@ def home(request):
             for pdf in pdfs.annotate(question_count=Count("questions"))[:100]
         ],
         "attempts": [attempt_info(a) for a in attempts[:100]],
-        "models": ALL_MODELS,
+        "models": ALL_MODELS if request.user.is_authenticated else [],
+        "authenticated": request.user.is_authenticated,
         "account": str(request.user.pk) if request.user.is_authenticated else "guest",
     }
     return render(request, "quiz/arcade.html", {"initial": initial})
@@ -86,6 +104,7 @@ def home(request):
 @require_POST
 @sensitive_post_parameters("gemini_api_key", "groq_api_key", "mistral_api_key")
 @sensitive_variables()
+@account_required
 def generate(request):
     form = PDFDocumentForm(request.POST, request.FILES)
     if not form.is_valid():
@@ -103,19 +122,16 @@ def generate(request):
         return JsonResponse({"error": str(error)}, status=422)
     # Store the generated deck only. Uploaded bytes and keys are request-scoped.
     with transaction.atomic():
-        user = request.user if request.user.is_authenticated else None
         pdf = PDFDocument.objects.create(
-            title=form.cleaned_data["title"], user=user, file=""
+            title=form.cleaned_data["title"], user=request.user, file=""
         )
         Question.objects.bulk_create([Question(pdf=pdf, **row) for row in rows])
-        if user is None:
-            ids = request.session.get("owned_pdf_ids", [])
-            request.session["owned_pdf_ids"] = (ids + [pdf.pk])[-100:]
     return JsonResponse({"deck": deck_info(pdf), "model": model}, status=201)
 
 
 @never_cache
 @require_POST
+@account_required
 def remove(request):
     pk = request.POST.get("id", "")
     if not pk.isdecimal() or len(pk) > 18:
@@ -179,6 +195,7 @@ def grade(pdf, body):
 
 @never_cache
 @require_POST
+@account_required
 def score(request):
     try:
         body = json.loads(request.body)
@@ -193,7 +210,7 @@ def score(request):
         )
     attempt = GameAttempt.objects.create(
         pdf=pdf,
-        user=request.user if request.user.is_authenticated else None,
+        user=request.user,
         total=body["total"],
         lives_left=lives,
         answers=logs,
