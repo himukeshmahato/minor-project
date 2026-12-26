@@ -1329,3 +1329,6 @@ h1,h2,h3{color:var(--text)!important}p{color:var(--muted)}
 :root[data-theme=light] .arena .question-panel,:root[data-theme=light] .arena .question-panel *{color:#173d2b!important}
 
 
+
+:root[data-theme=light] .arena button{color:#eef6e6!important;background:#1d4a32!important;border-color:#7fbf8e!important}
+
