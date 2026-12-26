@@ -23,7 +23,10 @@ label{display:block;text-align:left;font-size:14px;font-weight:600;margin:14px 0
 <form id="passForm" method="post" action="password/">{% csrf_token %}
 <label>Email or username</label><input name="username" autocomplete="username" required>
 <label>Password</label><input name="password" type="password" autocomplete="current-password" required>
-<button class="btn" type="submit">Login</button></form>
+<button class="btn" type="submit">Login</button>
+<div style="display:flex;justify-content:space-between;margin-top:6px">
+<button class="link" type="button" id="forgotLink">Forgot password?</button>
+<a class="link" href="../register/" style="text-decoration:none">Create account</a></div></form>
 <form id="otpForm" style="display:none">
 <label>Email</label><input id="otpEmail" type="email" autocomplete="email" required>
 <button class="btn" id="sendBtn" type="button">Send OTP code</button>
@@ -56,7 +59,9 @@ codeArea.style.display='block';boxes[0].focus();show('Code sent. Check inbox and
 let s=30;resendBtn.disabled=true;clearInterval(timer);
 timer=setInterval(()=>{resendBtn.textContent='Resend code in '+s+'s';if(--s<0){clearInterval(timer);resendBtn.disabled=false;resendBtn.textContent='Resend code'}},1000);
 }catch(e){show(e.message)}sendBtn.disabled=false;sendBtn.textContent='Send OTP code'}
-sendBtn.onclick=sendCode;resendBtn.onclick=sendCode;
+forgotLink.onclick=()=>{tabOtp.click();show('Enter email, send code, then set new password.',true);otpEmail.focus()};
+sendBtn.onclick=sendCode;reforgotLink.onclick=()=>{tabOtp.click();show('Enter email, send code, then set new password.',true);otpEmail.focus()};
+sendBtn.onclick=sendCode;
 verifyBtn.onclick=async()=>{const code=boxes.map(b=>b.value).join('');if(code.length<6)return show('Enter full 6-digit code.');
 verifyBtn.disabled=true;verifyBtn.textContent='Checking...';
 try{const[r,d]=await post('otp/verify/',{email:otpEmail.value.trim(),code,password:otpPass.value});
